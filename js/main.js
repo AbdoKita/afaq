@@ -4,7 +4,7 @@ const $=s=>document.querySelector(s),T=THREE,{PI,sin,cos,min,max,abs,exp,hypot,a
 const phone=min(innerWidth,innerHeight)<600
 const SLOTS=[[0,200],[-300,0],[300,0]],C=[],SET=Object.assign({q:'auto',eve:false,bob:true,calm:matchMedia('(prefers-reduced-motion:reduce)').matches,sens:1},JSON.parse(localStorage.set||'{}')),keep=()=>localStorage.set=JSON.stringify(SET)
 // a place is only data: places/<id>/place.json. Its scripts load the first time somebody asks for it.
-const scripts={},script=u=>scripts[u]??=new Promise((y,n)=>{const e=document.createElement('script');e.src=u+'?v=1';e.onload=y;e.onerror=()=>n(Error(u));document.head.append(e)});let INDEX
+const scripts={},script=u=>scripts[u]??=new Promise((y,n)=>{const e=document.createElement('script');e.src=u+'?v=4';e.onload=y;e.onerror=()=>n(Error(u));document.head.append(e)});let INDEX
 async function fetchPlace(id,slot){const d=await fetch(`places/${id}/place.json`).then(r=>{if(!r.ok)throw Error(id);return r.json()}),w=d.walk;for(const u of d.model.scripts)await script(u)
  return {id,d,x:SLOTS[slot][0],z:SLOTS[slot][1],R:d.mini.radius,rot:d.model.yaw,mid:d.model.offset,pitch:d.mini.pitch,way:d.camera.way,to:d.camera.reveal,piv:d.camera.pillar,face:d.camera.face,up:d.camera.up,tz:d.timezone,city:d.city,land:d.country,n:d.name,p:d.caption,low:d.model.neighbourHeight}}
 let cur=0,mode='load',s=0,goal=0,auto=false,q=0,qg=0,leanB=0,hold=0,look=[0,0],hv=[0,0],hl=[0,0],orb=0,orbV=0,pos=new T.Vector3(),walk=0,keys={},trip=null,intro=0,tau=1.4,tauG=1.4,wlk=null,freeT=0,home=new T.Vector3()
@@ -50,8 +50,8 @@ function place(c){const t0=performance.now();
 }
 const sd=new T.Vector3();function light(){hour(tau);const c=C[cur];sd.set(cos(L.el)*sin(L.az),sin(L.el),cos(L.el)*cos(L.az));U.d.value.copy(sd);U.a.value=L.a;U.b.value=L.b;U.c.value=L.c;U.s.value=L.sun;U.n.value=L.n;sun.target.position.set(c.x,0,c.z);sun.position.copy(sun.target.position).addScaledVector(sd,230);sun.target.updateMatrixWorld();sun.color.copy(L.sun);sun.intensity=L.i;hemi.color.copy(L.up);hemi.groundColor.copy(L.dn);hemi.intensity=L.h;S.fog.color.copy(L.f);for(const [m,x] of shine)m.envMapIntensity=x*L.e;R.shadowMap.needsUpdate=true}
 
-/* ---- sound: wind, stone and brass, all made here. Off until asked for. ---- */
-let ac,wind,wg,wf,shelter=0;const snd=$('#snd');snd.onclick=()=>{const on=snd.getAttribute('aria-pressed')!=='true';snd.setAttribute('aria-pressed',on);snd.querySelector('span').textContent=on?'الصوت مفتوح':'الصوت مغلق';if(on&&!ac){ac=new AudioContext();const b=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){l=l*.985+(Math.random()*2-1)*.03;d[i]=l*4*min(1,i/8000,(d.length-i)/8000)}wind=ac.createBufferSource();wind.buffer=b;wind.loop=true;wg=ac.createGain();wg.gain.value=.05;wf=ac.createBiquadFilter();wf.type='lowpass';wind.connect(wf).connect(wg).connect(ac.destination);wind.start()}ac&&(on?ac.resume():ac.suspend())}
+/* ---- small touches of stone and brass; the sound of walking is in sound.js ---- */
+let ac,shelter=0 // sound.js opens the audio
 function tap(f,g,len){if(!ac||ac.state!=='running')return;const n=ac.createBufferSource(),b=ac.createBuffer(1,ac.sampleRate*len,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*exp(-i/d.length*7);n.buffer=b;const w=ac.createBiquadFilter();w.type='bandpass';w.frequency.value=f;w.Q.value=1.4;const a=ac.createGain();a.gain.value=g;n.connect(w).connect(a).connect(ac.destination);n.start()}
 
 /* ---- interface ---- */
@@ -118,7 +118,7 @@ function frame(t){
  else{world=1;fov=por?66:58
   if(mode==='lean'){hold+=dt;q+=(qg-q)*(1-exp(-3.2*dt));const k=st(0,1,q);P.lerpVectors(c.F,c.T,k);if(por)P.addScaledVector(c.hide,.42*(1-k));look=[c.face+c.rot,mix(0,c.up,k)];if(q>.985){setM('free');freeT=0;Go.enter(c,P.clone().applyMatrix4(c.inv),c.face,look[1]);uiFree();$('#here h1').textContent=c.n;$('#here p').textContent=c.p;$('#here').classList.add('off');$('#tip').classList.add('off')}}
   else{freeT+=dt;$('#here').classList.toggle('off',freeT<1.6||freeT>7.5);$('#tip').classList.toggle('off',freeT<8.5||freeT>17);Go.keys=keys;Go.update(dt,t,SET.calm);fov*=Go.zoom*(1+.05*st(8,30,Go.vel.length())*(SET.calm?0:1))
-   const S=sin(Go.yaw),N=cos(Go.yaw),pc=cos(Go.pitch);w.set(S*pc,sin(Go.pitch),N*pc);P.copy(Go.pos);P.applyMatrix4(c.root.matrixWorld);w.transformDirection(c.root.matrixWorld);Q.copy(P).addScaledVector(w,6)}
+   const S=sin(Go.yaw),N=cos(Go.yaw),pc=cos(Go.pitch);w.set(S*pc,sin(Go.pitch),N*pc);P.copy(Go.pos);P.x-=N*Go.sway;P.z+=S*Go.sway;P.applyMatrix4(c.root.matrixWorld);w.transformDirection(c.root.matrixWorld);Q.copy(P).addScaledVector(w,6)}
   if(mode==='lean')Q.set(sin(look[0])*cos(look[1]),sin(look[1]),cos(look[0])*cos(look[1])).multiplyScalar(6).add(P)}
  if(trip){trip.t=min(1,trip.t+dt*1000/trip.ms);const k=trip.t;if(trip.to==='back'){orbit(0);const up=trip.p.clone().add(v.set(0,64*st(0,.55,k)**1.5,0)),e=st(.22,1,k)**1.25;P.lerpVectors(up,P.clone(),e);w.copy(trip.l).lerp(v.set(c.x,2,c.z),st(0,.35,k));Q.lerpVectors(w,Q.clone(),e);world=1-st(.4,.72,k);fov=mix(por?66:58,fov,k)}else{const e=es(k);P.lerpVectors(trip.p,P.clone(),e);Q.lerpVectors(trip.l,Q.clone(),e)}if(k>=1){const n=trip.then;trip=null;n&&n()}}
  cam.position.copy(P);aim.copy(Q);cam.fov+=(fov-cam.fov)*(1-exp(-5*dt));const gd=world>.5?.08:mode==='travel'?mix(4,.1,st(.1,.4,s)):4;cam.near=mode==='back'?(world>.3?.15:2):gd;cam.updateProjectionMatrix();cam.lookAt(Q);cam.updateMatrixWorld()
@@ -127,7 +127,7 @@ function frame(t){
  sky.position.copy(cam.position);U.t.value=t/1000;S.fog.density=mix(.00001,.0032*(1+L.n*.3),world)
  C.forEach((o,i)=>{if(!o?.g)return;const on=i===cur;o.g.visible=on||world<.75;const z=on?mix(o.R,700,st(.25,1,world)**3)/700:o.R/700,g=o.root.userData.ground;g.scale.setScalar(z);g.position.z=o.off;const u=o.root.userData.far;if(u)u.scale.y=mix(o.low,1,on?world:0);const y=o.root.userData.wide;if(y){y.visible=on&&world>.25;y.scale.y=max(.01,st(.25,1,world))}})
  alive(dt,t/1000,world);Guide.tick(dt)
- dar.fade(world);dar.tick(t);shelter=mix(shelter,world>.9&&c.root.userData.inside?c.root.userData.inside(v.copy(cam.position).applyMatrix4(c.inv).x,v.z,v.y):0,1-exp(-1.8*dt));if(wg){wg.gain.value=mix(.05,.12,world)*(1-.55*shelter);wf.frequency.value=mix(6000,420,shelter)}
+ dar.fade(world);dar.tick(t);shelter=mix(shelter,world>.9&&c.root.userData.inside?c.root.userData.inside(v.copy(cam.position).applyMatrix4(c.inv).x,v.z,v.y):0,1-exp(-1.8*dt));Sound.tick(dt,mode==="free"?Go.pos:v.copy(cam.position).applyMatrix4(c.inv),mode==="free"?Go.yaw:c.face||0,world,L.n)
  R.clear();const day=U.n.value;R.toneMappingExposure=1
  if(world<1&&mode!=='x'){const keep=[U.a.value,U.b.value,U.c.value,U.n.value,U.s.value];if(world<.02){const e=dar.eve;if(e>.5){U.a.value=K[4].a;U.b.value=K[4].b;U.c.value=K[4].c;U.n.value=1;U.s.value=K[4].sun}else{U.a.value=K[1].a;U.b.value=K[1].b;U.c.value=K[1].c;U.n.value=0;U.s.value=K[1].sun}}R.render(X,cam);[U.a.value,U.b.value,U.c.value,U.n.value,U.s.value]=keep;R.toneMappingExposure=1;R.render(dar.scene,cam)}else R.render(X,cam)
  R.toneMappingExposure=L.x*c.d.light.exposure*mix(1.22,1,world);hemi.intensity=L.h*mix(1.5,1,world)*(1+.22*shelter);hemi.color.copy(L.up).lerp(cA.set('#ffe9c6'),.6*shelter);sun.color.copy(L.sun).lerp(cA.set('#ffcf94'),.45*(1-world));{const e=1-.55*dar.eve*(1-world);sun.intensity=L.i*e;hemi.intensity*=e}R.render(S,cam);photo();requestAnimationFrame(frame)

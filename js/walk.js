@@ -3,7 +3,7 @@
 const EYE=1.65,BODY=.3,GEAR=[4,11,24]
 const Go=(()=>{
  const {hypot,sin,cos,exp,min,max,abs,PI,floor}=Math,V=()=>new T.Vector3(),damp=(a,b,k,dt)=>a+(b-a)*(1-exp(-k*dt)),cl=(x,a=0,b=1)=>min(b,max(a,x)),st=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)}
- const g={pos:V(),vel:V(),yaw:0,pitch:0,ty:0,tp:0,fly:false,gear:1,gearV:1,zoom:1,zoomT:1,stick:[0,0],up:0,keys:{},solid:null,place:null,feet:0,land:null,tour:null,lift:0,walkTo:null,clear:20,stride:0,spin:[0,0],pace:0}
+ const g={pos:V(),vel:V(),yaw:0,pitch:0,ty:0,tp:0,fly:false,gear:1,gearV:1,zoom:1,zoomT:1,stick:[0,0],up:0,keys:{},solid:null,place:null,feet:0,land:null,tour:null,lift:0,walkTo:null,clear:20,stride:0,sway:0,spin:[0,0],pace:0}
  let c,n=0,vy=0,bob=0,wx=0,wz=0
  const D=()=>c.d,inside=(p,q)=>hypot(p.x-q.x,p.z-q.z)<q.r&&p.y<q.y
  g.enter=(place,at,yaw,pitch=0)=>{c=g.place=place;g.solid=place.solid;g.pos.copy(at);g.feet=at.y-EYE;g.vel.set(0,0,0);wx=wz=vy=0;g.yaw=g.ty=yaw;g.pitch=g.tp=pitch;g.fly=false;g.land=g.tour=g.walkTo=null;g.lift=0;g.zoom=g.zoomT=1;g.stick=[0,0];g.up=0;g.spin=[0,0];g.pace=0}
@@ -45,8 +45,8 @@ const Go=(()=>{
    const q=vx||vz?8:11;wx=damp(wx,vx,q+3,dt);wz=damp(wz,vz,q+3,dt);g.vel.x=damp(g.vel.x,wx,q,dt);g.vel.z=damp(g.vel.z,wz,q,dt);if(!vx&&!vz&&hypot(g.vel.x,g.vel.z)<.02)g.vel.x=g.vel.z=wx=wz=0
    const N=max(1,Math.ceil(hypot(g.vel.x,g.vel.z)*dt/.1));for(let j=0;j<N;j++){g.pos.x+=g.vel.x*dt/N;g.pos.z+=g.vel.z*dt/N;slide(g.pos,g.feet)}
    const f=g.solid.floor(g.pos.x,g.pos.z,g.feet+.5,g.feet-6);if(f<g.feet-.45){vy=max(-9,vy-9.8*dt);g.feet=max(f,g.feet+vy*dt)}else{vy=0;g.feet=damp(g.feet,f,f>g.feet?11:14,dt)}
-   const moved=hypot(g.pos.x-was.x,g.pos.z-was.z),v=moved/max(dt,.001);if(g.walkTo)g.stuck=v<.2?(g.stuck||0)+dt:0;g.speed=damp(g.speed||0,v,8,dt);const pace=moved/(.72+.2*max(0,g.speed-1.4));g.stride+=pace;if(floor(g.stride)!==floor(g.stride-pace)&&v>.3)g.step?.(v)
+   const moved=hypot(g.pos.x-was.x,g.pos.z-was.z),v=moved/max(dt,.001);if(g.walkTo)g.stuck=v<.2?(g.stuck||0)+dt:0;g.speed=damp(g.speed||0,v,8,dt);const pace=moved/(.72+.2*max(0,g.speed-1.4));g.stride+=pace;if(floor(g.stride)!==floor(g.stride-pace)&&v>.3&&g.speed>.8)g.step?.(v,floor(g.stride))
    // your own steps, felt and heard but never drawn
-   const b=calm||!SET.bob?0:phone?.3:1,a=st(.2,1.3,g.speed);bob=b*(sin(g.stride*2*PI-PI/2)*.017*a+sin(t*.0014)*.0035*(1-a));g.pos.y=g.feet+EYE+bob}
+   const b=calm||!SET.bob?0:phone?.6:1,a=st(.2,1.3,g.speed);bob=b*((sin(g.stride*2*PI-PI/2)+.22*sin(g.stride*4*PI-.5))*.017*a+sin(t*.0014)*.0035*(1-a));g.sway=damp(g.sway,b*a*.011*sin(g.stride*PI),14,dt);g.pos.y=g.feet+EYE+bob}
  }
  return g})()
