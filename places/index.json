@@ -1,0 +1,30 @@
+{
+ "featured": [
+  "makkah-haram",
+  "madinah-nabawi",
+  "quds-aqsa"
+ ],
+ "places": [
+  {
+   "id": "makkah-haram",
+   "name": "المسجد الحرام",
+   "city": "مكة المكرمة",
+   "country": "المملكة العربية السعودية",
+   "search": "مكه المكرمه المسجد الحرام الكعبه السعوديه makkah mecca kaaba haram"
+  },
+  {
+   "id": "madinah-nabawi",
+   "name": "المسجد النبوي",
+   "city": "المدينة المنورة",
+   "country": "المملكة العربية السعودية",
+   "search": "المدينه المنوره المسجد النبوي الحرم المدني السعوديه madinah medina nabawi"
+  },
+  {
+   "id": "quds-aqsa",
+   "name": "المسجد الأقصى",
+   "city": "القدس",
+   "country": "فلسطين",
+   "search": "القدس المسجد الاقصي قبه الصخره فلسطين quds jerusalem aqsa palestine"
+  }
+ ]
+}

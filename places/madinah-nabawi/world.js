@@ -1,0 +1,21 @@
+'use strict'
+// The courtyard with a prayer hall on either side, entered through open doors. The noble chamber and what is under the green dome stay closed.
+globalThis.WORLD??={};WORLD['madinah-nabawi']={
+ build(T,R,g){
+  const {PI,abs}=Math,S=Shape,open=[7,8,9],front=[4,5,6,7,8,9,10,11,12],zc=2*5.02
+  const root=holy3d.build(T,R,g,'madina',{town:true,side:i=>front.includes(i)}),tool=root.userData.tool,at=tool.at,kit=haram3d.kit(T,R)
+  const granite=tool.material('granite'),roof=kit.mat({map:kit.tex('marble',1),color:'#ece4d6',roughness:.7,envMapIntensity:.5}),blk=(w,h,d,L,m=granite)=>{const a=tool.add(S.box(T,w,h,d,4,.75),m,L);return a}
+  const wall=[-1,1].flatMap(d=>front.map(i=>[at(d*54,0,(i-6)*5.02,-d*PI/2),open.includes(i)])),pick=o=>wall.filter(w=>w[1]===o).map(w=>w[0]),bare=q=>S.pick(T,q,(x,y,z)=>z>-.12)
+  tool.put('wallA',pick(false),root,q=>bare(q));tool.put('wallA',pick(true),root,q=>S.hole(T,bare(q),[-1.5,-.1,-1,1.5,3.95,.34]))
+  blk(5.02,8.4,.55,pick(false).map(m=>m.clone().multiply(at(0,0,-.3))));blk(5.02,4.45,.55,pick(true).map(m=>m.clone().multiply(at(0,3.95,-.3))));blk(1.01,3.95,.55,pick(true).flatMap(m=>[-1,1].map(s=>m.clone().multiply(at(s*2.005,0,-.3)))))
+  const rug=kit.mat({map:tool.tex('rugm'),roughness:.95,envMapIntensity:.3})
+  for(const d of [-1,1]){const M=at(d*69.8,0,zc,d<0?PI:0)
+   WORLD.hall(T,root,tool,{set:'pillars',bay:'nbay',ceil:'nceil',lamp:'chand',wall:'nwall',X:[-12,-6,0,6,12],Z:[-15,-9,-3,3,9,15],box:[-15.2,-18.2,15.2,18.2],M,skip:s=>s==='w',rug})
+   // the outer body and its flat roof
+   const body=S.pick(T,S.box(T,32.6,9.3,45.2,5,.75),(x,y,z)=>x>-16&&y>.1);tool.add(body,granite,[at(d*71,0,zc,d<0?PI:0)]);blk(33.6,.35,46.2,[at(d*71,9.3,zc)],roof);const rim=[];for(const z of [-1,1])rim.push(at(d*71,9.6,zc+z*22.9));blk(33.6,.75,.4,rim,roof);blk(.4,.75,46.2,[at(d*87.6,9.6,zc),at(d*54.4,9.6,zc)],roof)
+   const dome=new T.SphereGeometry(1.9,28,12,0,2*PI,0,PI/2);dome.setAttribute('ao',new T.Float32BufferAttribute(new Float32Array(dome.attributes.position.count).fill(1),1));tool.add(dome,roof,[-9,-3,3,9].flatMap(x=>[-12,-6,0,6,12].map(z=>at(d*69.8+x,9.62,zc+z))))}
+  WORLD.town(T,root,kit,{near:[60,70,80,90],far:[112,122,133,145,158,172,188,206,226,250,278,310,344],c:[0,10],free:(x,z)=>(abs(x)<96&&z>-46&&z<66)||(abs(x)<13&&z>50&&z<150),hills:[],peaks:[[60,-520,300,70],[-420,-260,220,60],[430,-160,190,52]]})
+  root.userData.inside=(x,z)=>abs(x)>54.6&&abs(x)<85&&abs(z-zc)<18.2?1:0
+  root.traverse(a=>{if(a.isMesh&&!a.material.transparent&&a.renderOrder!==-4){a.castShadow=true;a.receiveShadow=true}});return root
+ }
+}
