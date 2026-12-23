@@ -40,12 +40,12 @@ const Go=(()=>{
    for(const o of D().sacred||[])if(inside(g.pos,o)){const d=hypot(g.pos.x-o.x,g.pos.z-o.z)||1;if(o.y-g.pos.y<o.r-d)g.pos.y=o.y;else{g.pos.x=o.x+(g.pos.x-o.x)/d*o.r;g.pos.z=o.z+(g.pos.z-o.z)/d*o.r}}
    const F=D().flight,d=hypot(g.pos.x,g.pos.z);if(d>F.radius){g.pos.x*=F.radius/d;g.pos.z*=F.radius/d}g.pos.y=cl(g.pos.y,1.2,F.height)}
   else{
-   if(m>.01)g.walkTo=null;let vx=0,vz=0;const fast=on('ShiftLeft','ShiftRight'),sp=hypot(...g.stick)>.01?3.4*m**1.25:m*(fast?3.8:2)
+   if(m>.01)g.walkTo=null;let vx=0,vz=0;const fast=on('ShiftLeft','ShiftRight'),sp=hypot(...g.stick)>.01?2.6*m**1.25:m*(fast?3.4:1.7)
    if(m>.01){vx=(S*sy-C*sx)/m*sp;vz=(C*sy+S*sx)/m*sp}else if(g.walkTo){const x=g.walkTo.x-g.pos.x,z=g.walkTo.z-g.pos.z,d=hypot(x,z);if(d<.3||g.stuck>1){g.walkTo=null;g.stuck=0}else{const s=(g.pace||2.5)*st(0,1.6,d)+.15;vx=x/d*s;vz=z/d*s}}
    const q=vx||vz?8:11;wx=damp(wx,vx,q+3,dt);wz=damp(wz,vz,q+3,dt);g.vel.x=damp(g.vel.x,wx,q,dt);g.vel.z=damp(g.vel.z,wz,q,dt);if(!vx&&!vz&&hypot(g.vel.x,g.vel.z)<.02)g.vel.x=g.vel.z=wx=wz=0
    const N=max(1,Math.ceil(hypot(g.vel.x,g.vel.z)*dt/.1));for(let j=0;j<N;j++){g.pos.x+=g.vel.x*dt/N;g.pos.z+=g.vel.z*dt/N;slide(g.pos,g.feet)}
    const f=g.solid.floor(g.pos.x,g.pos.z,g.feet+.5,g.feet-6);if(f<g.feet-.45){vy=max(-9,vy-9.8*dt);g.feet=max(f,g.feet+vy*dt)}else{vy=0;g.feet=damp(g.feet,f,f>g.feet?11:14,dt)}
-   const moved=hypot(g.pos.x-was.x,g.pos.z-was.z),v=moved/max(dt,.001);if(g.walkTo)g.stuck=v<.2?(g.stuck||0)+dt:0;g.speed=damp(g.speed||0,v,8,dt);const pace=moved/(.72+.2*max(0,g.speed-1.4));g.stride+=pace;if(floor(g.stride)!==floor(g.stride-pace)&&v>.3&&g.speed>.8)g.step?.(v,floor(g.stride))
+   const moved=hypot(g.pos.x-was.x,g.pos.z-was.z),v=moved/max(dt,.001);if(g.walkTo)g.stuck=v<.2?(g.stuck||0)+dt:0;g.speed=damp(g.speed||0,v,8,dt);const pace=moved/max(.62,g.speed/(1.15+.24*g.speed));g.stride+=pace;if(floor(g.stride)!==floor(g.stride-pace)&&v>.3&&g.speed>.8)g.step?.(v,floor(g.stride))
    // your own steps, felt and heard but never drawn
    const b=calm||!SET.bob?0:phone?.6:1,a=st(.2,1.3,g.speed);bob=b*((sin(g.stride*2*PI-PI/2)+.22*sin(g.stride*4*PI-.5))*.017*a+sin(t*.0014)*.0035*(1-a));g.sway=damp(g.sway,b*a*.011*sin(g.stride*PI),14,dt);g.pos.y=g.feet+EYE+bob}
  }
