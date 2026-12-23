@@ -1,5 +1,5 @@
 'use strict'
-// The sound of being there on foot: marble steps, far steps around you, a flutter of doves, and the echo of the hall. No music, no words.
+// The sound of being there on foot: bare, light steps on marble, far steps around you, a flutter of doves, and the echo of the hall. No music, no words.
 const Sound=(()=>{
  const {sin,cos,min,max,exp,floor,random}=Math,cl=(x,a=0,b=1)=>min(b,max(a,x)),B={},G={}
  // where people are heard from, in each place's own metres: x, z, share
@@ -25,7 +25,7 @@ const Sound=(()=>{
   // browsers allow sound only after a touch, so the first one opens it
   wake(){if(!o.on)return;if(!ac)build().catch(()=>{});if(ac.state!=='running')ac.resume();out&&ramp(out,1,.6)},
   toggle(){SET.snd=!o.on;keep();show(o.on);if(o.on)o.wake();else if(ac){ramp(out,0,.05);setTimeout(()=>o.on||ac.suspend(),250)}},
-  step(v,k){o.count++;if(!ready||ac.state!=='running')return;const soft=shelter>.6&&place!=='makkah-haram';let i;do i=floor(random()*(soft?4:8));while(i===last);last=i;const p=pan(near);p.node.pan&&(p.node.pan.value=(k%2?-1:1)*.16);const g=gain((soft?.15:.21)*(.75+.25*min(1.6,v/2))*(.88+.24*random()),p.node);shot(B.steps,(soft?8+i:i)*.5+.025,.47,g,.95+.1*random())},
+  step(v,k){o.count++;if(!ready||ac.state!=='running')return;const soft=shelter>.6&&place!=='makkah-haram';let i;do i=floor(random()*(soft?4:8));while(i===last);last=i;const p=pan(near);p.node.pan&&(p.node.pan.value=(k%2?-1:1)*.16);const g=gain((soft?.08:.11)*(.75+.25*min(1.6,v/2))*(.88+.24*random()),p.node);shot(B.steps,(soft?8+i:i)*.5+.025,.47,g,.95+.1*random())},
   tick(dt,p,yaw,world,night){if(!ready||ac.state!=='running')return;const id=C[cur].id,here=world>.9;if(here&&place!==id)settle(id);const walking=mode==='free'&&!Go.fly&&!Go.tour,v=mode==='free'?Go.vel.length():0;speed+=(v-speed)*(1-exp(-4*dt));const k=cl(speed/3.4);
    ramp(G.air,0);G.airF.frequency.setTargetAtTime(300,ac.currentTime,.4)
    ramp(G.rush,(walking?0:.12*cl(speed/16))*(1-.65*shelter));G.rushF.frequency.setTargetAtTime(330+420*k,ac.currentTime,.2)
