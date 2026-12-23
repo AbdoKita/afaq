@@ -1,5 +1,5 @@
 'use strict'
-// The sound of being there on foot: marble steps, the people around you, doves, air that rises with your pace, and the echo of the hall. No music, no words.
+// The sound of being there on foot: marble steps, far steps around you, a flutter of doves, and the echo of the hall. No music, no words.
 const Sound=(()=>{
  const {sin,cos,min,max,exp,floor,random}=Math,cl=(x,a=0,b=1)=>min(b,max(a,x)),B={},G={}
  // where people are heard from, in each place's own metres: x, z, share
@@ -17,21 +17,21 @@ const Sound=(()=>{
   const cv=ac.createConvolver();cv.buffer=ir;cv.connect(out);echo=gain(.12,cv);near=gain(1,dry);near.connect(echo)
   const b=B.air=ac.createBuffer(1,sr*5,sr),d=b.getChannelData(0),x=floor(sr*.5);let l=0;const w=new Float32Array(d.length+x);for(let i=0;i<w.length;i++){l=l*.975+(random()*2-1)*.05;w[i]=l*2.4}for(let i=0;i<d.length;i++){const k=i<x?i/x:1;d[i]=w[i]*Math.sqrt(k)+(i<x?w[d.length+i]*Math.sqrt(1-k):0)}
   G.airF=filt('lowpass',900,G.air=gain(.05,dry));loop(b,G.airF);G.rushF=filt('bandpass',480,G.rush=gain(0,dry),.5);loop(b,G.rushF,2);G.cloth=gain(0,dry);loop(b,filt('bandpass',2100,G.cloth,.6),3.1)
-  await Promise.all(['steps','people','walkers','doves'].map(async k=>{const r=await fetch(`sounds/${k}.mp3`);if(!r.ok)throw Error(k);const a=await r.arrayBuffer();B[k]=await new Promise((y,x)=>ac.decodeAudioData(a,y,x))}));ready=true}
- function settle(id){srcs.forEach(s=>s.stop.forEach(q=>q.stop()));srcs=[];place=id;(AT[id]||[]).forEach(([x,z,v],i)=>{const g=gain(0,dry),e=gain(.5,echo),p=pan(g);g.connect(e);const f=filt('lowpass',2400,p.node);srcs.push({x,z,v,g,p,f,stop:[loop(B.people,f,i*4.3),loop(B.walkers,gain(1.1,f),i*3.1+1)]})})}
+  await Promise.all(['steps','walkers','doves'].map(async k=>{const r=await fetch(`sounds/${k}.mp3`);if(!r.ok)throw Error(k);const a=await r.arrayBuffer();B[k]=await new Promise((y,x)=>ac.decodeAudioData(a,y,x))}));ready=true}
+ function settle(id){srcs.forEach(s=>s.stop.forEach(q=>q.stop()));srcs=[];place=id;(AT[id]||[]).forEach(([x,z,v],i)=>{const g=gain(0,dry),e=gain(.5,echo),p=pan(g);g.connect(e);const f=filt('lowpass',2400,p.node);srcs.push({x,z,v,g,p,f,stop:[loop(B.walkers,f,i*4.3+1)]})})}
  const btn=$('#snd'),show=on=>{btn.setAttribute('aria-pressed',on);btn.querySelector('span').textContent=on?'الصوت مفتوح':'الصوت مغلق'}
  const o={
   get on(){return SET.snd!==false},get state(){return {ready,ctx:ac?.state,place,speed,out:out?.gain.value,rush:G.rush?.gain.value,echo:echo?.gain.value,src:srcs.map(s=>+s.g.gain.value.toFixed(4)),steps:o.count}},count:0,
   // browsers allow sound only after a touch, so the first one opens it
   wake(){if(!o.on)return;if(!ac)build().catch(()=>{});if(ac.state!=='running')ac.resume();out&&ramp(out,1,.6)},
   toggle(){SET.snd=!o.on;keep();show(o.on);if(o.on)o.wake();else if(ac){ramp(out,0,.05);setTimeout(()=>o.on||ac.suspend(),250)}},
-  step(v,k){o.count++;if(!ready||ac.state!=='running')return;const soft=shelter>.6&&place!=='makkah-haram';let i;do i=floor(random()*(soft?4:8));while(i===last);last=i;const p=pan(near);p.node.pan&&(p.node.pan.value=(k%2?-1:1)*.16);const g=gain((soft?.42:.6)*(.75+.25*min(1.6,v/2))*(.88+.24*random()),p.node);shot(B.steps,(soft?8+i:i)*.5+.025,.47,g,.95+.1*random())},
+  step(v,k){o.count++;if(!ready||ac.state!=='running')return;const soft=shelter>.6&&place!=='makkah-haram';let i;do i=floor(random()*(soft?4:8));while(i===last);last=i;const p=pan(near);p.node.pan&&(p.node.pan.value=(k%2?-1:1)*.16);const g=gain((soft?.13:.19)*(.75+.25*min(1.6,v/2))*(.88+.24*random()),p.node);shot(B.steps,(soft?8+i:i)*.5+.025,.47,g,.95+.1*random())},
   tick(dt,p,yaw,world,night){if(!ready||ac.state!=='running')return;const id=C[cur].id,here=world>.9;if(here&&place!==id)settle(id);const walking=mode==='free'&&!Go.fly&&!Go.tour,v=mode==='free'?Go.vel.length():0;speed+=(v-speed)*(1-exp(-4*dt));const k=cl(speed/3.4);
-   ramp(G.air,here?.007:0);G.airF.frequency.setTargetAtTime(300,ac.currentTime,.4)
-   ramp(G.rush,(walking?.018*k**1.4:.12*cl(speed/16))*(1-.65*shelter));G.rushF.frequency.setTargetAtTime(330+420*k,ac.currentTime,.2)
+   ramp(G.air,0);G.airF.frequency.setTargetAtTime(300,ac.currentTime,.4)
+   ramp(G.rush,(walking?0:.12*cl(speed/16))*(1-.65*shelter));G.rushF.frequency.setTargetAtTime(330+420*k,ac.currentTime,.2)
    ramp(G.cloth,walking?.005*k*(.35+.65*Math.abs(sin(Go.stride*Math.PI))):0,.03);ramp(echo,.1+.42*shelter,.5)
    for(const s of srcs){const x=s.x-p.x,z=s.z-p.z,d=Math.hypot(x,z)+.01,r=(-x*cos(yaw)+z*sin(yaw))/d,front=(x*sin(yaw)+z*cos(yaw))/d;s.p.set(r*.75*cl(d/12));s.f.frequency.setTargetAtTime((front<0?1500:2600)*(1-.35*cl(d/120))+500*shelter,ac.currentTime,.2);ramp(s.g,here?s.v*(.2/(1+(d/26)**1.3))*(1-.4*night)*cl(1.2-p.y/60,.15,1):0,.25)}
-   if(here&&night<.5&&(bird-=dt)<0){bird=7+random()*11;const g=gain(.05+.05*random(),echo),q=pan(g);g.connect(dry);q.set(random()*1.6-.8);shot(B.doves,(shelter>.5?floor(random()*3):floor(random()*4))*1.7+.03,1.62,q.node,.94+.12*random(),.05)}}}
+   if(here&&shelter<.5&&night<.5&&(bird-=dt)<0){bird=7+random()*11;const g=gain(.05+.05*random(),echo),q=pan(g);g.connect(dry);q.set(random()*1.6-.8);shot(B.doves,.03,1.62,q.node,.94+.12*random(),.05)}}}
  btn.onclick=()=>o.toggle();show(o.on);for(const e of ['pointerup','click','keydown'])addEventListener(e,ev=>{if(!(ev.target.closest&&ev.target.closest('#snd')))o.wake()},{passive:true})
  document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend();else if(o.on)ac.resume()})
  return o})()
