@@ -5,19 +5,19 @@
   "px": 496
  },
  "makkah-haram": {
-  "half": 160,
-  "wide": 160,
-  "px": 640
+  "half": 108,
+  "wide": 108,
+  "px": 432
  },
  "madinah-nabawi": {
-  "half": 140,
-  "wide": 140,
-  "px": 560
+  "half": 100,
+  "wide": 100,
+  "px": 400
  },
  "quds-aqsa": {
-  "half": 120,
-  "wide": 120,
-  "px": 480
+  "half": 76,
+  "wide": 76,
+  "px": 304
  },
  "madinah-streets": {
   "half": 376,

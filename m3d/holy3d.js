@@ -58,6 +58,7 @@ globalThis.holy3d=(()=>{
   let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647
   if(name==='aqsa'){
    ground('pave',240,240,0,5.2,{color:'#f7e6c8',roughness:.85})
+   if(!opt.room){ // the hall alone, when the courts belong to the street place
    const dk=opt.deck||0;put('rock',[at(0,dk,-13)]);put('chain',[at(16.8,dk,-13)])
    put('qanatir',[at(0,dk,7),at(0,dk,-33),at(25,dk,-13,PI/2),at(-25,dk,-13,PI/2)])
    put('qibli',[at(0,0,44,PI)],root,opt.qibli)
@@ -67,13 +68,13 @@ globalThis.holy3d=(()=>{
    for(let i=0;i<8;i++)cy.push(at(-24+i*7+rnd()*3,0,-43-rnd()*4,rnd()*6,1.1))
    put('cypress',cy);put('olive',ol);root.userData.trees=[...cy,...ol].map(m=>[m.elements[12],m.elements[14],1.1])
    const by={h1:[],h2:[],h3:[]};for(let r=0;r<3;r++)for(let i=0;i<44;i++){const a=(i+r*.5)*2*PI/44,q=70+r*11+rnd()*4,k=['h1','h2','h3'][Math.floor(rnd()*3)];by[k].push(at(sin(a)*q,r*2.2-1,cos(a)*q,a+PI+(rnd()-.5)*.4,1,.8+rnd()*.5))}
-   for(const k in by)put(k,by[k],far)
+   for(const k in by)put(k,by[k],far)}
   }else if(name==='madina'){
    ground('court',220,220,0,8,{color:'#fbf6ee',roughness:.5,envMapIntensity:.8})
    const A=[],B=[];for(let i=-10;i<=10;i++)(i%3===0?A:B).push(at(i*5.02,0,-23));put('wallA',A);put('wallB',B)
    const roof=new T.Mesh(new T.PlaneGeometry(106,14).rotateX(-PI/2),kit.M.pale);roof.geometry.setAttribute('ao',new T.Float32BufferAttribute([1,1,1,1],1));roof.position.set(0,8.35,-31);root.add(roof)
-   put('green',[at(5.6,0,-31)]);put('oldmin',[at(-3.4,0,-33)]);put('silver',[at(14.5,0,-33),at(-10,0,-34),at(20,0,-35,0,.8,1)])
-   put('minaret',[at(-39,0,-29),at(-19,0,-29),at(24,0,-29),at(41,0,-29)])
+   {/* on its own, so the street can show this very dome */const q=new T.Group();q.userData.greenDome=true;root.add(q);put('green',[at(5.6,0,-31)],q)}put('oldmin',[at(-3.4,0,-33)]);put('silver',[at(14.5,0,-33),at(-10,0,-34),at(20,0,-35,0,.8,1)])
+   if(!opt.minarets)put('minaret',[at(-39,0,-29),at(-19,0,-29),at(24,0,-29),at(41,0,-29)])
    const spots=[];for(const x of [-40,-24,-8,8,24,40])for(const z of [-3,13,29,45])if(Math.abs(x)!==8||z>=20)spots.push([x,z])
    put('shaft',spots.map(([x,z])=>at(x,0,z)))
    api.cloths=spots.map(([x,z])=>{const g=new T.Group();g.position.set(x,0,z);put('cloth',[at(0,0,0)],g);root.add(g);return g})

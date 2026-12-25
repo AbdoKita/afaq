@@ -123,3 +123,5 @@ body.tower #tip{display:none}
 @keyframes roadway{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes roadwin{0%,3%{opacity:0}9%,62%{opacity:1}76%,to{opacity:0}}@keyframes roadglow{0%,38%{opacity:.12}50%,72%{opacity:.85}96%,to{opacity:.12}}@keyframes roadlamp{0%{opacity:0}3%,46%{opacity:1}53%,to{opacity:0}}
 .road.still *{animation:none}.road.still .win,.road.still .aura{opacity:.8}
 #mcard:not(.on) .road *{animation-play-state:paused}@media(max-height:560px){#mcard .road{display:none}}@media(max-height:480px){#mcard.way{width:min(620px,calc(100% - 32px))}#mcard.way div{flex-direction:row}#mcard.way .go{flex:1;width:auto}}
+/* long names of parts of a city, beside the three buttons of a narrow phone */
+@media(max-width:400px){#name{padding:0 12px 3px 8px;gap:4px}#name svg{width:14px}}

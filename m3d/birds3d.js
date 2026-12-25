@@ -43,7 +43,7 @@ globalThis.birds3d=(()=>{
   const up=make(air,0,total),down=make(land,1,floor),o=new T.Object3D(),none=new T.Matrix4().makeScale(0,0,0)
   const birds=Array.from({length:floor},(_,i)=>({i,seed:i*2.399}));let place
   // Open marble where neither the child nor the crowd walks through.
-  const spot=(area,k)=>{const r=n=>{const v=sin(k*127.1+n*311.7)*43758.5;return v-Math.floor(v)};if(area==='nabawi'){const n=k%3,c=n===0?[-31,76]:n===1?[-8,80]:[4,70],a=r(1)*2*PI,q=sqrt(r(2))*(n?6:7.5);return [c[0]+sin(a)*q,c[1]+cos(a)*q]}if(area==='haram'){const a=r(1)*2*PI,q=r(2)<.5?17.7+r(3)*.9:12.2+r(3)*1.1;return [sin(a)*q,cos(a)*q]}const s=r(1)<.5?-1:1;return [s*(2.1+r(2)*5.2),-4+r(3)*(area==='market'?44:19)]}
+  const spot=(area,k)=>{const r=n=>{const v=sin(k*127.1+n*311.7)*43758.5;return v-Math.floor(v)};if(area==='nabawi'){const n=k%3,c=n===0?[-32,37]:n===1?[-16,21]:[17,38],a=r(1)*2*PI,q=sqrt(r(2))*(n?6:7.5);return [c[0]+sin(a)*q,c[1]+cos(a)*q]}if(area==='haram'){const a=r(1)*2*PI,q=r(2)<.5?17.7+r(3)*.9:12.2+r(3)*1.1;return [sin(a)*q,cos(a)*q]}const s=r(1)<.5?-1:1;return [s*(2.1+r(2)*5.2),-4+r(3)*(area==='market'?44:19)]}
   const grounded=new Set(['haram','entrance','market','nabawi'])
   let count=0;const alarm=[]
   function update(dt,t,area,child,eye){

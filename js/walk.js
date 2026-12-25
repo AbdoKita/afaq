@@ -15,11 +15,16 @@ const Go=(()=>{
  function slide(p,feet){for(let k=0;k<4;k++){let worst=null,pen=0;for(const h of [.62,.95,1.3,1.6]){const t=g.solid.touch(p.x,feet+h,p.z,BODY);if(t&&BODY-t.d>pen&&hypot(t.x,t.z)>.25*(t.d||1e-6)){pen=BODY-t.d;worst=t}}if(!worst)break;const l=hypot(worst.x,worst.z)||1e-6;p.x+=worst.x/l*(pen+.002);p.z+=worst.z/l*(pen+.002)
    const i=(g.vel.x*worst.x+g.vel.z*worst.z)/l;if(i<0){g.vel.x-=i*worst.x/l;g.vel.z-=i*worst.z/l}}
   for(const q of D().sacred||[])if(p.y<q.y){const d=hypot(p.x-q.x,p.z-q.z);if(d<(q.walk||0)){p.x=q.x+(p.x-q.x)/d*q.walk;p.z=q.z+(p.z-q.z)/d*q.walk}}
-  const R=D().walk.radius,d=hypot(p.x,p.z);if(d>R&&!(D().walk.reach||[]).some(q=>p.x>q[0]&&p.x<q[2]&&p.z>q[1]&&p.z<q[3])){p.x*=R/d;p.z*=R/d}}
+  edge(p)}
+ // where the visitor may be: a circle, and rectangles that may lie turned with the building (walk.turn). m keeps that far from the rim
+ const room=(x,z,m=0,r=D().walk.radius)=>{const w=D().walk,t=w.turn||0,S=sin(t),C=cos(t),e=x*C-z*S,f=x*S+z*C;return hypot(x,z)<=r-m*2||(w.reach||[]).some(q=>e>q[0]+m&&e<q[2]-m&&f>q[1]+m&&f<q[3]-m)}
+ // outside it, the nearest point of the rim: never a jump to the other side
+ function edge(p,r=D().walk.radius){if(room(p.x,p.z,0,r))return;const w=D().walk,t=w.turn||0,S=sin(t),C=cos(t),e=p.x*C-p.z*S,f=p.x*S+p.z*C,d=hypot(p.x,p.z);let x=p.x*r/d,z=p.z*r/d,b=d-r
+  for(const q of w.reach||[]){const u=cl(e,q[0],q[2]),v=cl(f,q[1],q[3]),l=hypot(e-u,f-v);if(l<b){b=l;x=u*C+v*S;z=v*C-u*S}}p.x=x;p.z=z}
  const bodyFree=(x,z,feet)=>[.62,1.1,1.6].every(h=>!g.solid.touch(x,feet+h,z,BODY+.12))
  // a place where someone may stand: on the walking floor, room for the body, nothing above
- g.standable=(x,z,open=true)=>{if(hypot(x,z)>D().walk.radius-2&&!(D().walk.reach||[]).some(q=>x>q[0]+1&&x<q[2]-1&&z>q[1]+1&&z<q[3]-1)||(D().sacred||[]).some(q=>hypot(x-q.x,z-q.z)<q.r))return null;const k=(D().decks||[]).find(q=>x>q[0]&&x<q[2]&&z>q[1]&&z<q[3]),b=k?k[4]:0,f=g.solid.floor(x,z,b+1.2,b-1);if(abs(f-b)>1||!bodyFree(x,z,f))return null;if(open&&g.solid.ceil(x,z,f+1.9,140)<f+139)return null;return f}
- g.landing=()=>{for(let i=0;i<620;i++){const r=.75*Math.sqrt(i),a=i*2.39996,x=g.pos.x+sin(a)*r,z=g.pos.z+cos(a)*r,f=g.standable(x,z);if(f!=null)return V().set(x,f+EYE,z)}return null}
+ g.standable=(x,z,open=true)=>{if(!room(x,z,1)||(D().sacred||[]).some(q=>hypot(x-q.x,z-q.z)<q.r))return null;const k=(D().decks||[]).find(q=>x>q[0]&&x<q[2]&&z>q[1]&&z<q[3]),b=k?k[4]:0,f=g.solid.floor(x,z,b+1.2,b-1);if(abs(f-b)>1||!bodyFree(x,z,f))return null;if(open&&g.solid.ceil(x,z,f+1.9,140)<f+139)return null;return f}
+ g.landing=()=>{for(const sky of D().flight.inside?[true,false]:[true]/* a place that is all under a roof */)for(let i=0;i<620;i++){const r=.75*Math.sqrt(i),a=i*2.39996,x=g.pos.x+sin(a)*r,z=g.pos.z+cos(a)*r,f=g.standable(x,z,sky);if(f!=null)return V().set(x,f+EYE,z)}return null}
  g.toggle=()=>{if(g.tour||g.land)return;if(g.fly)return g.down();g.fly=true;g.walkTo=null;const roof=g.solid.ceil(g.pos.x,g.pos.z,g.pos.y+.2,60)-g.pos.y;g.lift=min(7.5,max(0,roof*.45-.4))}
  g.down=()=>{if(!g.fly||g.land)return true;const to=g.landing();if(!to)return false;const a=g.pos.clone(),d=hypot(to.x-a.x,to.z-a.z);g.land={a,to,t:0,T:max(1.8,min(7,(a.y-to.y)/7+d/7+1.2)),d};g.vel.set(0,0,0);return true}
  g.safe=()=>{const t=c.safeAt;g.fly=false;g.land=g.tour=g.walkTo=null;g.pos.copy(t);g.feet=t.y-EYE;g.vel.set(0,0,0);vy=0;g.ty=g.yaw=c.safeYaw;g.tp=g.pitch=.05}
@@ -42,7 +47,7 @@ const Go=(()=>{
    tmp.set((S*sy-C*sx)*top,vyT,(C*sy+S*sx)*top);const q=m>.01||up?2.6:3.4;g.vel.x=damp(g.vel.x,tmp.x,q,dt);g.vel.y=damp(g.vel.y,tmp.y,q,dt);g.vel.z=damp(g.vel.z,tmp.z,q,dt)
    const N=max(1,Math.ceil(g.vel.length()*dt/.35));for(let j=0;j<N;j++){g.pos.addScaledVector(g.vel,dt/N);for(let a=0;a<3;a++){const h=g.solid.touch(g.pos.x,g.pos.y,g.pos.z,.7);if(!h)break;const l=h.d||1e-6,x=h.x/l,y=h.y/l,z=h.z/l,o=.702-h.d;g.pos.x+=x*o;g.pos.y+=y*o;g.pos.z+=z*o;const v=g.vel.x*x+g.vel.y*y+g.vel.z*z;if(v<0){g.vel.x-=v*x;g.vel.y-=v*y;g.vel.z-=v*z}}}
    for(const o of D().sacred||[])if(inside(g.pos,o)){const d=hypot(g.pos.x-o.x,g.pos.z-o.z)||1;if(o.y-g.pos.y<o.r-d)g.pos.y=o.y;else{g.pos.x=o.x+(g.pos.x-o.x)/d*o.r;g.pos.z=o.z+(g.pos.z-o.z)/d*o.r}}
-   const F=D().flight,d=hypot(g.pos.x,g.pos.z);if(d>F.radius){g.pos.x*=F.radius/d;g.pos.z*=F.radius/d}g.pos.y=cl(g.pos.y,1.2,F.height)}
+   const F=D().flight;edge(g.pos,F.inside?D().walk.radius:F.radius);/* wherever one may walk one may also fly */g.pos.y=cl(g.pos.y,1.2,F.height)}
   else{
    if(m>.01)g.walkTo=null;let vx=0,vz=0;const fast=on('ShiftLeft','ShiftRight'),sp=hypot(...g.stick)>.01?2.6*m**1.25:m*(fast?3.4:1.7)
    if(m>.01){vx=(S*sy-C*sx)/m*sp;vz=(C*sy+S*sx)/m*sp}else if(g.lock){const k=g.lock.s;if(k){g.lock.x=S*k[1]-C*k[0];g.lock.z=C*k[1]+S*k[0]}vx=g.lock.x*2.6;vz=g.lock.z*2.6}else if(g.walkTo){const x=g.walkTo.x-g.pos.x,z=g.walkTo.z-g.pos.z,d=hypot(x,z);if(d<.3||g.stuck>1){g.walkTo=null;g.stuck=0}else{const s=(g.pace||2.5)*st(0,1.6,d)+.15;vx=x/d*s;vz=z/d*s}}

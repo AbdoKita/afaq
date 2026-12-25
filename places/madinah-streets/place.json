@@ -10,6 +10,7 @@
   "scripts": [
    "m3d/haram3d.js",
    "m3d/streets3d.js",
+   "m3d/minaret3d.js",
    "places/madinah-streets/world.js"
   ],
   "builder": "streets",

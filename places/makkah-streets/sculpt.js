@@ -2,11 +2,14 @@
 // King Fahd gate and the minarets beside it, sculpted in Blender (مرجع/شوارع-مكة/نحت) with the light of the sky baked by Cycles. The sun stays live, so every hour is right.
 // Shapes were read by eye from the photographs listed in مرجع/شوارع-مكة/المصادر.md. Stone, lace and bands are our own patterns.
 globalThis.makkahSculpt=(()=>{
- const base='places/makkah-streets/sculpt/',img={},api={};let bin,job
- api.load=()=>job??=Promise.all([fetch(base+'makkah.bin').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>bin=b),...['stone','stone-h','lace','lace-h','leaves','leaves-h','gate-l','minaret-l','hwall-l'].map(n=>picture(base+n+'.webp').then(i=>{img[n]=i}))])
+ const base='places/makkah-streets/sculpt/',img={},pool={},jobs={},api={},NAMES=['stone','stone-h','lace','lace-h','leaves','leaves-h','gate-l','minaret-l','hwall-l'];let bin,job
+ // asked for before every building of the place: only what is not there is fetched
+ api.load=()=>Promise.all([job??=fetch(base+'makkah.bin').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>bin=b).catch(e=>{job=null;throw e}),...NAMES.filter(n=>!img[n]).map(n=>jobs[n]??=picture(base+n+'.webp').then(i=>{img[n]=i}).finally(()=>{delete jobs[n]}))])
  api.kit=(T,kit,k)=>{
   const night=streets3d.night,envMap=kit.mat({}).envMap,TILE={stone:1/6,lace:1,leaves:1},cache={}
-  const tex=(n,srgb,rep)=>{const t=new T.Texture(img[n]);if(srgb)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=rep?T.RepeatWrapping:T.ClampToEdgeWrapping;if(rep)t.repeat.set(rep,rep);t.anisotropy=8;t.needsUpdate=true;return t}
+  // one picture is one texture, whatever number of materials share it. Its copy in memory is let go once the graphics chip has it (freeAfterUpload in js/main.js, which also opens the place again if the chip loses it);
+  // a texture that is thrown away takes its name along, so that load() brings the picture again
+  const tex=(n,srgb,rep)=>{if(pool[n])return pool[n];const p=img[n],t=pool[n]=new T.Texture(p);if(p.close)freeAfterUpload(t,p);t.addEventListener('dispose',()=>{if(pool[n]===t){delete pool[n];delete img[n]}});if(srgb)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=rep?T.RepeatWrapping:T.ClampToEdgeWrapping;if(rep)t.repeat.set(rep,rep);t.anisotropy=8;t.needsUpdate=true;return t}
   const maps={};for(const n of ['stone','lace','leaves']){maps[n]=tex(n,1,TILE[n]);maps[n+'-h']=tex(n+'-h',0,TILE[n])}
   // bronze screens: a slanted net of bars with a small star on every crossing. One picture is .8 m
   for(const [n,col] of [['screen',1],['screen-h',0]]){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle=col?'#2a1c0c':'#000';g.fillRect(0,0,256,256);g.lineWidth=13;g.strokeStyle=col?'#80602c':'#999';g.beginPath();for(let i=-4;i<9;i++){g.moveTo(i*64,0);g.lineTo(i*64+256,256);g.moveTo(i*64,0);g.lineTo(i*64-256,256)}g.stroke();for(let j=0;j<3;j++)for(let i=0;i<3;i++){g.fillStyle=col?'#d9b25e':'#fff';g.beginPath();for(let k=0;k<16;k++){const r=k%2?11:23,a=k*Math.PI/8;g.lineTo(i*128+r*Math.cos(a),j*128+r*Math.sin(a))}g.fill()}img[n]=c;maps[n]=tex(n,col,1/.8)}

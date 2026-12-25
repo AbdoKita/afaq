@@ -3,7 +3,7 @@
 const AR=x=>x.toLocaleString('ar-EG'),B=document.body.classList;let sayT;const say=(x,ms=3200)=>{$('#say').textContent=x;$('#say').classList.add('on');clearTimeout(sayT);sayT=setTimeout(()=>$('#say').classList.remove('on'),ms)}
 const menuOpen=()=>!$('#menu').hidden,menu=o=>{$('#menu').hidden=!o;$('#name').setAttribute('aria-expanded',o)};$('#name').onclick=()=>menu(!menuOpen())
 const clean=o=>{B.toggle('clean',o);menu(false);if(o)say('المس الشاشة مرة لترجع الأزرار',2600)};$('#mClean').onclick=()=>clean(true)
-function uiFree(){$('#name span').textContent=C[cur].n;$('#tip').textContent=matchMedia('(pointer:coarse)').matches?'ضع إبهامك يسار الشاشة وحرّكه لتمشي، واسحب يمينها لتنظر. وزر «طيران» يرفعك فوق المكان':'اضغط على المشهد لتنظر بالماوس، وامشِ بـ W A S D، وللطيران F';Go.step=Sound.step;sync();Guide.offer()}
+function uiFree(){called='';$('#tip').textContent=matchMedia('(pointer:coarse)').matches?'ضع إبهامك يسار الشاشة وحرّكه لتمشي، واسحب يمينها لتنظر. وزر «طيران» يرفعك فوق المكان':'اضغط على المشهد لتنظر بالماوس، وامشِ بـ W A S D، وللطيران F';Go.step=Sound.step;sync();Guide.offer()}
 function sync(){B.toggle('fly',Go.fly&&!Go.tour);B.toggle('film',!!Go.tour);$('#wing').setAttribute('aria-pressed',Go.fly);$('#wing span').textContent=Go.fly?'هبوط':'طيران';$('#gearb b').textContent=AR(Go.gear+1)}
 let was='';setInterval(()=>{if(mode!=='free')return;const k=[Go.fly,!!Go.tour,Go.gear].join();if(k!==was){was=k;sync()}},120)
 // stick: on a touch screen it comes to wherever the thumb lands on the lower left, and follows a thumb that slides away

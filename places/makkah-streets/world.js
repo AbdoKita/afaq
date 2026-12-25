@@ -95,7 +95,7 @@ globalThis.WORLD??={};(()=>{
   root.traverse(o=>{const m=o.material;if(!o.isMesh||o.renderOrder<-40||o.renderOrder>-36||m.transparent)return;o.renderOrder=-76-o.renderOrder;m.stencilWrite=true;m.stencilRef=1;m.stencilFunc=T.NotEqualStencilFunc;m.stencilZPass=T.ReplaceStencilOp})
   Z.seal(root.userData.ground);Z.mask(root,[M.plaza.map(loc),[[-309,90],[-309,128],[-262,170],[-222,142],[-236,60],[-262,64]].map(loc)],[...M.octagons,...M.service,...M.toilets,M.redcrescent].map(r=>r.map(loc)))
   {const q=([x,z])=>[-222.6+x*cos(gr)+z*sin(gr),140.2-x*sin(gr)+z*cos(gr)];Z.foot(land,[[-23,-8],[-23,-4.05],[-19.4,-.45],[-13.3,-.45],[-13.3,.95],[-7.05,.95]].map(q),3,.75);Z.foot(land,[[7.05,.95],[13.3,.95],[13.3,-.45],[19.4,-.45],[23,-4.05],[23,-8]].map(q),3,.75)}
-  const door={x:-222.6-O[0],z:140.2-O[1],r:gr}
+  // the way in through King Fahd gate is written in place.json (doors) and walked by js/passage.js
   // the shadow box of the app is 216 m wide around the middle of a place and the gate stands outside it: let it follow the visitor in steps of 40 m
   const here=new T.Vector3(),spot=new T.Vector3(),follow=()=>{if(C[cur]?.id!=='makkah-streets')return;cam.getWorldPosition(here);root.worldToLocal(here);if(makkahTop.isHigh())spot.set(-O[0],0,-O[1]);else spot.set(max(-60,min(80,round((here.x+25)/40)*40)),0,max(-40,min(280,round(here.z/40)*40)));root.localToWorld(spot);spot.y=0;if(sun.target.position.distanceToSquared(spot)<1)return;sun.position.sub(sun.target.position).add(spot);sun.target.position.copy(spot);sun.target.updateMatrixWorld();R.shadowMap.needsUpdate=true}
   // the carved fronts and everything that stands in the street are made after the place has opened, one step in each frame
@@ -105,6 +105,6 @@ globalThis.WORLD??={};(()=>{
   // the name on top follows the visitor from the square into the street
   let count=0;const title=()=>{if(++count%20||mode!=='free'||C[cur]?.id!=='makkah-streets'||makkahTop.isHigh()||Go.tour)return;const x=Go.pos.x-O[0]*-1,z=Go.pos.z+O[1],in_=z>(title.on?118:124)&&x<(z<217?-360:-343),e=document.querySelector('#name span'),t=in_?'شارع إبراهيم الخليل':C[cur].n;title.on=in_;if(e&&e.textContent!==t)e.textContent=t}
   let started=false
-  root.userData.tick=()=>{if(!started&&C[cur]?.id==='makkah-streets'&&mode==='free'){started=true;road().catch(e=>console.warn('road',e))};S3.hour(dusk());root.userData.road?.userData.night(S3.night.value);title();time();makkahPassage.step(door);makkahTop.step(root);follow();Z.tick(cam,L,sun,here.y<30)}
+  root.userData.tick=()=>{if(!started&&C[cur]?.id==='makkah-streets'&&mode==='free'){started=true;road().catch(e=>console.warn('road',e))};S3.hour(dusk());root.userData.road?.userData.night(S3.night.value);title();time();makkahTop.step(root);follow();Z.tick(cam,L,sun,here.y<30)}
   return root}}
 })()

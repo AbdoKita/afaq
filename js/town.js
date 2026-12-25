@@ -16,3 +16,12 @@ WORLD.town=(T,root,kit,o)=>{
  const rock=kit.mat({color:'#9b866c',roughness:1,envMapIntensity:.25}),mount=(x,z,R,h,to,seg)=>{const b=new T.PlaneGeometry(2,2,seg,seg).rotateX(-PI/2),p=b.attributes.position,ao=[];for(let i=0;i<p.count;i++){const X=p.getX(i),Z=p.getZ(i),q=hypot(X,Z);let y=max(0,1-q);const f=(a,s)=>1-abs(sin(X*a+s+x)*cos(Z*a*.9-s+z*.3)),n=f(4,1)*.5+f(9,2)*.28+f(19,3)*.14+f(41,4)*.08;y=y**1.15*(.5+n*.75);p.setXYZ(i,X*R,y*h-(q>.97?1.5:0),Z*R);ao.push(.55+.45*n)}b.setAttribute('ao',new T.Float32BufferAttribute(ao,1));b.computeVertexNormals();const a=new T.Mesh(b,rock);a.position.set(x,-.05,z);a.castShadow=a.receiveShadow=to===near;to.add(a)}
  for(const h of o.hills)mount(...h,near,44);for(const h of o.peaks)mount(...h,wide,64)
 }
+// What is seen through a mosque's door: the street place itself, painted from that door at the five hours (tools/outlook.py), on a wall that bends round the doorstep.
+// o: path, door [x,z], face = the way out, out = steps from the door to where it was painted, R, wide, lo, hi (as given to the tool), seen(p) = the visitor may see it from here
+WORLD.outside=(T,root,o)=>{
+ const {sin,cos,max,min,round}=Math,N=64,P=[],V=[],I=[],F=o.face;for(let i=0;i<=N;i++){const a=F+o.wide/2-o.wide*i/N;for(const [y,v] of [[o.lo,0],[o.hi,1]]){P.push(o.R*sin(a),1.65+o.R*y,o.R*cos(a));V.push(i/N,v)}if(i<N){const q=i*2;I.push(q,q+1,q+2,q+2,q+1,q+3)}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(V,2));g.setIndex(I)
+ const m=new T.MeshBasicMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,toneMapped:false,fog:false}),a=new T.Mesh(g,m);a.position.set(o.door[0]+o.out*sin(F),0,o.door[1]+o.out*cos(F));a.visible=false;a.userData.air=true;root.add(a);let has=-1,ask=-1
+ // one picture at a time, asked for when it can be seen
+ return p=>{const near=o.seen(p),h=min(4,max(0,round(tau)));if(near&&h!==has&&h!==ask){ask=h;new T.TextureLoader().load(`${o.path}outside-${h}.webp`,t=>{if(ask!==h)return t.dispose();t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;m.map?.dispose();m.map=t;m.needsUpdate=true;has=h;ask=-1},undefined,()=>setTimeout(()=>ask=-1,6000))}a.visible=near&&has>=0}
+}

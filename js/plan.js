@@ -5,7 +5,7 @@ const Plan=(()=>{
  const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},m2=n=>AR(Math.round(n<30?n:n/10)*(n<30?1:10))+' متر',wrap=a=>Math.atan2(sin(a),cos(a))
  const mini=el('button');mini.id='mini';mini.hidden=true;mini.setAttribute('aria-label','افتح الخريطة');const mc=el('canvas'),ml=el('small');mini.append(mc,ml);$('#hud').append(mini)
  const box=el('section');box.id='plan';box.hidden=true;box.setAttribute('aria-label','خريطة المكان');const bc=el('canvas'),x=el('button','x','×'),sh=el('div','sh'),osm=el('span','osm','© مساهمو OpenStreetMap');x.setAttribute('aria-label','إغلاق الخريطة');const ti=el('h2'),chips=el('div','chips'),note=el('p'),row=el('div','row2');sh.append(ti,chips,note,row);box.append(bc,osm,x,sh);document.body.append(box)
- let all=null,id='',D=null,im=null,P=null,G=null,route=null,auto=false,sel=null,carry=null,acc=0,trail=null,handT=0,off=0,last='',view=null
+ let all=null,id='',D=null,im=null,P=null,G=null,route=null,auto=false,sel=null,carry=null,acc=0,trail=null,handT=0,off=0,last='',view=null,face=null
  const goal=()=>D?.marks.find(m=>m.goal)||D?.marks[0],at=()=>[Go.pos.x,Go.pos.z]
  const get=u=>fetch(u).then(r=>{if(!r.ok)throw Error(u);return r.json()}),pic=u=>new Promise((y,n)=>{const i=new Image();i.onload=()=>i.decode().then(()=>y(i),()=>y(i));i.onerror=n;i.src=u})
  // a landmark behind a real door (the Kaaba from the square): the way ends inside the door, the place's own passage opens the next place, and the way goes on there
@@ -33,7 +33,7 @@ const Plan=(()=>{
   const line=o.map(j=>xy(g,j)),L=[0];for(let i=1;i<line.length;i++)L.push(L[i-1]+hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]));const z=line.at(-1);return {line,L,len:L.at(-1),gap:gap<=r?0:hypot(z[0]-to[0],z[1]-to[1]),u:0}}
  const point=(r,s)=>{s=cl(s,0,r.len);let i=1;while(i<r.L.length-1&&r.L[i]<s)i++;const k=(s-r.L[i-1])/(r.L[i]-r.L[i-1]||1),a=r.line[i-1],b=r.line[i]||a;return [mix(a[0],b[0],k),mix(a[1],b[1],k)]}
  function follow(r){const [x,z]=at();let b=r.u,d=1e9;for(let s=max(0,r.u-4);s<=min(r.len,r.u+14);s+=.5){const p=point(r,s),q=hypot(p[0]-x,p[1]-z);if(q<d){d=q;b=s}}r.u=b;return d}
- async function lead(m){through(m);const g=await ground(),r=m.door?find(g,at(),m.door.at,1):find(g,at(),m.at,m.r||9);if(!r)return null;r.m=m;return r}
+ async function lead(m){through(m);const g=await ground(),r=m.door?find(g,at(),m.door.at,1):m.stand/* where it is best seen from */?find(g,at(),m.stand,4):find(g,at(),m.at,m.r||9);if(!r)return null;r.m=m;return r}
  function cancel(){route=null;auto=false;off=0;if(trail)trail.visible=false}
  function stop(x){if(!auto)return;auto=false;Go.walkTo=null;if(x)say(x,1800)}
  /* ---- quiet marks on the ground ahead ---- */
@@ -52,7 +52,7 @@ const Plan=(()=>{
  /* ---- the opened plan ---- */
  function fit(){const [x,z]=at(),side=innerHeight<=480,full=bc.clientWidth,W=full-(side?sh.offsetWidth+12:0),Hh=bc.clientHeight-(side?-60:sh.offsetHeight),A=[[x,z],...(route?[...route.line,route.m.at]:D.marks.filter(m=>m.goal).map(m=>m.at))],a=A.map(p=>p[0]),b=A.map(p=>p[1]),w=max(50,max(...a)-min(...a)),h=max(50,max(...b)-min(...b));view={x:(max(...a)+min(...a))/2,z:(max(...b)+min(...b))/2,s:cl(min((W-110)/w,(Hh-150)/h),full/(2*P.wide),7),h:side?bc.clientHeight-20:Hh+20,w:side?full+sh.offsetWidth+12:full}}
  const b=(x,c,f)=>{const e=el('button',c,x);e.onclick=f;return e}
- function words(){ti.textContent=C[cur].n;chips.replaceChildren(...D.marks.map(m=>{const e=b(m.name,m===sel?'on':'',()=>pick(m));e.setAttribute('aria-pressed',m===sel);return e}));chips.querySelector('.on')?.scrollIntoView({block:'nearest',inline:'center'});row.replaceChildren();if(!sel){note.textContent='اختار مكان عشان نوريك الطريق';return}
+ function words(){ti.textContent=$('#name span').textContent||C[cur].n;chips.replaceChildren(...D.marks.map(m=>{const e=b(m.name,m===sel?'on':'',()=>pick(m));e.setAttribute('aria-pressed',m===sel);return e}));chips.querySelector('.on')?.scrollIntoView({block:'nearest',inline:'center'});row.replaceChildren();if(!sel){note.textContent='اختار مكان عشان نوريك الطريق';return}
   const r=route;if(!r){note.textContent='مفيش طريق للمكان ده من هنا';return}
   if(r.len<3&&!r.gap)note.textContent='إنت وصلت هنا';else note.textContent=r.gap?`الطريق هنا ${m2(r.len)} لحد آخر نقطة. بعدها فاضل ${m2(r.gap)} لسه مش جاهزين.`:r.m.door?`الطريق ${m2(r.len)} لحد ${r.m.door.name}. ${r.m.only?'ادخل منه وإنت ماشي.':'ادخل منه، والطريق بيكمّل جوّه.'}`:'الطريق '+m2(r.len)
   if(r.len>=3)row.append(b('همشي بنفسي','main',()=>open(false)),b('وصّلني لوحدي','',()=>{open(false);auto=true;Go.stuck=0;handT=0;say('المس الشاشة عشان تقف',2600)}));if((r.gap||r.m.goal)&&D.go)row.append(b('انقلني: '+D.go.name,r.len<3?'main':'',()=>{open(false);hop(D.go.id)}));row.append(b('إلغاء','',()=>{sel=null;cancel();words();fit();drawBig()}))}
@@ -67,9 +67,11 @@ const Plan=(()=>{
  addEventListener('resize',()=>{last='';if(!box.hidden){fit();drawBig()}});cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||e.buttons||document.pointerLockElement)handT=1.6});addEventListener('blur',()=>stop())
  const tg=$('#mapb'),mark=()=>tg.setAttribute('aria-pressed',SET.map!==false);tg.onclick=()=>{SET.map=SET.map===false;keep();mark();if(!SET.map)cancel()};mark()
  function tick(dt){if(mode!=='free'){if(!mini.hidden){mini.hidden=true;B.remove('mapon');cancel();if(!box.hidden)open(false)}if(id&&mode==='map')id='';return}
+  // arrived: the view turns gently to what the visitor came for, unless the hand is already turning it
+  if(face){const w=Math.atan2(face.x-Go.pos.x,face.z-Go.pos.z)-Go.ty;if((face.t-=dt)<=0||dg||mode!=='free')face=null;else Go.ty+=Math.atan2(sin(w),cos(w))*(1-exp(-2.2*dt))}
   const c=C[cur];if(c.id!==id)enter(c);if(!im)return;const show=SET.map!==false&&!Go.tour;if(mini.hidden===show){mini.hidden=!show;B.toggle('mapon',show);last=''}
   if(auto){handT-=dt;if(hypot(...Go.stick)>.05||Go.lock||Go.fly||Go.tour||menuOpen()||B.contains('guide')||!$('#set').hidden||Object.values(keys).some(Boolean))stop();else if(Go.stuck>.9){Go.stuck=0;stop('وقفنا هنا. كمّل إنت شوية')}else if(route){const o=route.m.door?.on,p=o&&route.len-route.u<1.6?o:point(route,route.u+2.6);Go.walkTo=(Go.walkTo||new T.Vector3()).set(p[0],0,p[1]);if(handT<=0){const q=o&&route.len-route.u<5?o:point(route,route.u+5),e=Math.atan2(q[0]-Go.pos.x,q[1]-Go.pos.z);if(hypot(q[0]-Go.pos.x,q[1]-Go.pos.z)>1)Go.ty+=wrap(e-Go.ty)*(1-exp(-1.3*dt));Go.tp+=(.02-Go.tp)*(1-exp(-.8*dt))}}}
   if((acc+=dt)<.1)return;const step=acc;acc=0
-  if(route&&box.hidden){const d=follow(route);if(route.len-route.u<1.2){const r=route;if(r.m.door){if(!r.m.door.on)auto=false;return}auto=false;cancel();sel=null;say(r.gap?'دي آخر نقطة متاحة دلوقتي':'وصلت: '+r.m.name,3200);if(r.gap&&D.go){sel=r.m;route=null}}else if(d>5&&(off+=step)>1.2){off=0;const m=route.m;lead(m).then(r=>{if(route?.m===m&&r)route=r})}else if(d<=5)off=0}
+  if(route&&box.hidden){const d=follow(route);if(route.len-route.u<1.2){const r=route;if(r.m.door){if(!r.m.door.on)auto=false;return}auto=false;cancel();sel=null;if(!r.gap&&r.m.at)face={x:r.m.at[0],z:r.m.at[1],t:2.4};say(r.gap?'دي آخر نقطة متاحة دلوقتي':'وصلت: '+r.m.name,3200);if(r.gap&&D.go){sel=r.m;route=null}}else if(d>5&&(off+=step)>1.2){off=0;const m=route.m;lead(m).then(r=>{if(route?.m===m&&r)route=r})}else if(d<=5)off=0}
   if(trail||route)dots(c);if(!mini.hidden&&box.hidden)drawMini()}
  return {tick,open,stop,get auto(){return auto},get route(){return route},pick}})()

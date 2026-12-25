@@ -13,7 +13,6 @@
    "m3d/streets3d.js",
    "places/makkah-streets/landmarks.js",
    "places/makkah-streets/sculpt.js",
-   "places/makkah-streets/passage.js",
    "places/makkah-streets/tower.js",
    "places/makkah-streets/road.js",
    "places/makkah-streets/world.js"
@@ -125,6 +124,11 @@
   "radius": 150,
   "reach": [[-110, 130, -5, 303]]
  },
+ "doors": [
+  {"name": "باب الملك فهد", "to": "makkah-haram", "near": 100,
+   "here":  {"at": [126.98, 38.84], "face": 2.1569, "wide": 7.4, "deep": 6.5, "in": 14.5},
+   "there": {"at": [-63.25, -56.03], "face": -2.2958, "wide": 12, "deep": 8, "in": 8.5}}
+ ],
  "light": {
   "exposure": 0.84,
   "clouds": 0.5,
