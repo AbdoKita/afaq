@@ -1,8 +1,8 @@
 'use strict'
 // Pigeons of the Haram: a flock in the sky, and birds that peck on the marble and take off when the child comes near.
 globalThis.birds3d=(()=>{
- const {PI,sin,cos,hypot,min,max,abs,atan2}=Math,mix=(a,b,t)=>a+(b-a)*t,step=(a,b,x)=>{x=min(1,max(0,(x-a)/(b-a)));return x*x*(3-2*x)}
- function build(T,scene,phone){
+ const {PI,sin,cos,hypot,min,max,abs,atan2,sqrt}=Math,mix=(a,b,t)=>a+(b-a)*t,step=(a,b,x)=>{x=min(1,max(0,(x-a)/(b-a)));return x*x*(3-2*x)}
+ function build(T,scene,phone,crowd){
   const hex=h=>new T.Color(h),grey=hex('#8d99a8'),pale=hex('#b3bcc6'),slate=hex('#56616f'),dark=hex('#23272e'),green=hex('#2f8a72'),plum=hex('#7d4f86'),beak=hex('#3a3438'),cere=hex('#efe9e2'),leg=hex('#c0453d'),eye=hex('#e0762a')
   function sheet(){return {p:[],c:[],w:[],i:[]}}
   function grid(g,nu,nv,fn){const b=g.p.length/3;for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const [x,y,z,c,w=0]=fn(i/nu,j/nv);g.p.push(x,y,z);g.c.push(c.r,c.g,c.b);g.w.push(w)}for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=b+j*(nu+1)+i,d=a+nu+1;g.i.push(a,a+1,d,d,a+1,d+1)}}
@@ -39,12 +39,12 @@ globalThis.birds3d=(()=>{
   for(let i=0;i<land.w.length;i++)if(land.w[i]<.5)land.p[i*3+1]=min(land.p[i*3+1],.09)
   const mat=k=>{const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.62,side:T.DoubleSide});m.onBeforeCompile=s=>{
    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float wing;attribute float pose;').replace('#include <begin_vertex>','#include <begin_vertex>\n'+(k?'if(wing>.5){float c=cos(pose),n=sin(pose);vec2 q=transformed.yz-vec2(.085,.01);transformed.yz=vec2(c*q.x-n*q.y,n*q.x+c*q.y)+vec2(.085,.01);}':'if(wing>0.){float a=pose*(.45+.75*wing),r=abs(transformed.x);transformed.x*=cos(a);transformed.y+=r*sin(a);transformed.z-=.05*wing*wing*abs(pose);}'))};m.customProgramCacheKey=()=>'bird'+k;return m}
-  const sky=phone?9:16,floor=phone?9:16,total=sky+floor,make=(g,k,n)=>{const a=new T.InstancedMesh(finish(g),mat(k),n),pose=new T.InstancedBufferAttribute(new Float32Array(n),1);pose.setUsage(T.DynamicDrawUsage);a.geometry.setAttribute('pose',pose);a.instanceMatrix.setUsage(T.DynamicDrawUsage);a.frustumCulled=false;a.castShadow=k===1;scene.add(a);return {a,pose}}
+  const sky=phone?9:16,floor=crowd||(phone?9:16),total=sky+floor,make=(g,k,n)=>{const a=new T.InstancedMesh(finish(g),mat(k),n),pose=new T.InstancedBufferAttribute(new Float32Array(n),1);pose.setUsage(T.DynamicDrawUsage);a.geometry.setAttribute('pose',pose);a.instanceMatrix.setUsage(T.DynamicDrawUsage);a.frustumCulled=false;a.castShadow=k===1;scene.add(a);return {a,pose}}
   const up=make(air,0,total),down=make(land,1,floor),o=new T.Object3D(),none=new T.Matrix4().makeScale(0,0,0)
   const birds=Array.from({length:floor},(_,i)=>({i,seed:i*2.399}));let place
   // Open marble where neither the child nor the crowd walks through.
-  const spot=(area,k)=>{const r=n=>{const v=sin(k*127.1+n*311.7)*43758.5;return v-Math.floor(v)};if(area==='haram'){const a=r(1)*2*PI,q=r(2)<.5?17.7+r(3)*.9:12.2+r(3)*1.1;return [sin(a)*q,cos(a)*q]}const s=r(1)<.5?-1:1;return [s*(2.1+r(2)*5.2),-4+r(3)*(area==='market'?44:19)]}
-  const grounded=new Set(['haram','entrance','market'])
+  const spot=(area,k)=>{const r=n=>{const v=sin(k*127.1+n*311.7)*43758.5;return v-Math.floor(v)};if(area==='nabawi'){const n=k%3,c=n===0?[-31,76]:n===1?[-8,80]:[4,70],a=r(1)*2*PI,q=sqrt(r(2))*(n?6:7.5);return [c[0]+sin(a)*q,c[1]+cos(a)*q]}if(area==='haram'){const a=r(1)*2*PI,q=r(2)<.5?17.7+r(3)*.9:12.2+r(3)*1.1;return [sin(a)*q,cos(a)*q]}const s=r(1)<.5?-1:1;return [s*(2.1+r(2)*5.2),-4+r(3)*(area==='market'?44:19)]}
+  const grounded=new Set(['haram','entrance','market','nabawi'])
   let count=0;const alarm=[]
   function update(dt,t,area,child,eye){
    const open=!['gallery','pillars','qibli'].includes(area),walk=grounded.has(area);up.a.visible=open;down.a.visible=walk;if(!open)return
@@ -56,9 +56,9 @@ globalThis.birds3d=(()=>{
    birds.forEach((b,i)=>{
     const k=sky+i
     if(!walk){up.a.setMatrixAt(k,none);down.a.setMatrixAt(i,none);return}
-    const near=child&&hypot(child.x-b.x,child.z-b.z)<2.3+.5*sin(b.seed);if(near)alarm[i/3|0]=t // the whole group leaves together
-    if(!b.fly&&child&&(near||t-(alarm[i/3|0]??-9)<.6&&t>=alarm[i/3|0])&&hypot(child.x-b.x,child.z-b.z)<5){
-     const [x,z]=spot(area,++count%97+20);b.fly=1e-4;b.fx=b.x;b.fz=b.z;b.tx=x+sin(b.seed)*.6;b.tz=z+cos(b.seed)*.6;b.high=2.6+1.3*abs(sin(b.seed*3));b.time=2.6+hypot(b.tx-b.fx,b.tz-b.fz)*.12;if(hypot(child.x-b.tx,child.z-b.tz)<4)b.fly=0
+    const wide=area==='nabawi',near=child&&hypot(child.x-b.x,child.z-b.z)<(wide?4.6:2.3)+.5*sin(b.seed);if(near)alarm[i/3|0]=t // the whole group leaves together
+    if(!b.fly&&child&&(near||t-(alarm[i/3|0]??-9)<.6&&t>=alarm[i/3|0])&&hypot(child.x-b.x,child.z-b.z)<(wide?9:5)){
+     const [x,z]=spot(area,++count%97+20);b.fly=1e-4;b.fx=b.x;b.fz=b.z;b.tx=x+sin(b.seed)*.6;b.tz=z+cos(b.seed)*.6;b.high=(wide?5:2.6)+(wide?4:1.3)*abs(sin(b.seed*3));b.time=(wide?4.4:2.6)+hypot(b.tx-b.fx,b.tz-b.fz)*.12;if(hypot(child.x-b.tx,child.z-b.tz)<4)b.fly=0
     }
     if(b.fly){
      b.fly=min(1,b.fly+min(dt,.05)/b.time);const f=b.fly,q=mix(f,f*f*(3-2*f),.6),dx=b.tx-b.fx,dz=b.tz-b.fz,l=hypot(dx,dz)||1,side=sin(PI*q)*min(2.4,l*.25)*(i%2?1:-1)

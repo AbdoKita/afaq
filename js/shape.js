@@ -1,4 +1,8 @@
 'use strict'
+// Pictures are opened away from the main thread, already the right way up for the graphics card. Older Safari and Firefox get the plain way.
+globalThis.picture=(()=>{const a=navigator.userAgent,ff=a.match(/Firefox\/(\d+)/),sf=!/Chrome|Chromium|CriOS|Edg/.test(a)&&/Safari/.test(a)?+(a.match(/Version\/(\d+)/)?.[1]||0):99,ios=/iPhone|iPad/.test(a)?+(a.match(/OS (\d+)_/)?.[1]||0):99
+ const plain=u=>{const i=new Image();i.src=u;return i.decode().then(()=>i)},quick=!!globalThis.createImageBitmap&&!(ff&&ff[1]<98)&&sf>=17&&ios>=17
+ return u=>quick?fetch(u).then(r=>{if(!r.ok)throw Error(u);return r.blob()}).then(b=>createImageBitmap(b,{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'})):plain(u)})()
 // Small tools for opening real doorways in ready-made walls and for building plain blocks.
 globalThis.Shape={
  // keep only the triangles for which keep(cx,cy,cz) holds

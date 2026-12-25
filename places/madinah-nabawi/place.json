@@ -11,6 +11,8 @@
    "m3d/haram3d.js",
    "m3d/places3d.js",
    "m3d/holy3d.js",
+   "m3d/nabawi3d.js",
+   "places/madinah-nabawi/square.js",
    "places/madinah-nabawi/world.js"
   ],
   "builder": "holy",
@@ -156,11 +158,37 @@
    ]
   ]
  },
+ "areas": [
+  {
+   "box": [
+    -50,
+    60,
+    50,
+    122
+   ],
+   "name": "ساحة المسجد النبوي",
+   "note": "مسجد أبي بكر الصديق ومسجد الغمامة. المسافات هنا أقصر من الحقيقة، والمباني حولها تقريبية."
+  }
+ ],
+ "birds": {
+  "area": "nabawi",
+  "phone": 36,
+  "full": 96
+ },
  "walk": {
-  "radius": 112
+  "radius": 112,
+  "reach": [
+   [
+    -2.9,
+    100,
+    2.9,
+    130
+   ]
+  ]
  },
  "light": {
   "exposure": 1,
+  "clouds": 1,
   "hour": 1.4
  },
  "sound": {

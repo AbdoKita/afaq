@@ -2,11 +2,11 @@
 // The Prophet's Mosque, Al-Aqsa and their prayer halls. Meshes: holy/*.bin; the tile front of the Dome of the Rock comes from a licensed photograph, the other surfaces are drawn.
 globalThis.holy3d=(()=>{
  const sets={madina:['madina',['ashlar','brick','court','lead','brass','cloth']],aqsa:['aqsa',['ashlar','pave','lead','brass','rock','drum','gilt','ceil','leaves']],pillars:['halls',['ashlar','brass','ceil','coffer2','rugm']],qibli:['halls',['ashlar','brass','ceil','ceilred','dome','glass','coffer2','rugq']]}
- const img={},bins={},loads={}
+ const img={},pics={},bins={},loads={}
  // Each place is fetched only when somebody goes there.
  const api={ready:{},has:k=>Object.hasOwn(sets,k),load:k=>loads[k]??=Promise.all([places3d.load,
   bins[sets[k][0]]?.then?bins[sets[k][0]]:bins[sets[k][0]]=fetch('m3d/holy/'+sets[k][0]+'.bin').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}),
-  ...sets[k][1].map(n=>{const i=img[n]??=Object.assign(new Image(),{src:'m3d/holy/'+n+'.webp'});return i.decode()})]).then(r=>{api.ready[k]=r[1]})}
+  ...sets[k][1].map(n=>pics[n]??=picture('m3d/holy/'+n+'.webp').then(i=>{img[n]=i}))]).then(r=>{api.ready[k]=r[1]})}
  Object.assign(places3d.flat,{cream:'#efe4cc',teal:'#2f8f9e',cobalt:'#234a93',timber:'#6b4329',timber2:'#83573a',dusk:'#2e2a2c',rose:'#b3796c',sand1:'#ecd6b2',sand2:'#d9bd92',greenm:'#5d8470',bark:'#6a5340',pale2:'#efe6d6',gpale:'#f3e2cc',gcream:'#f2dfc0',rosedark:'#b98d79',white2:'#f8f5ee',greend:'#0a3f1e',greystone:'#9a9da2',tileb:'#5f8aab',granite2:'#d2b7a2',steel2:'#d8d9d6',glassb:'#54758c',towerb:'#e2cfb2',towerc:'#d9c0a4',ink2:'#4b4f57'})
  const mats={};let tints=[]
  function material(T,renderer,m){

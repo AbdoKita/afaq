@@ -2,9 +2,9 @@
 // Dar Safareya. The geometry and its light come ready from tools/ (Blender Cycles): three light layers, sun / daylight / lamps, mixed here live.
 async function loadDar(T,R,o){
  const {PI,sin,cos,random:rnd}=Math,S=new T.Scene(),H=new T.Group(),F=-46,tau=2*PI,N=16,st=tau/N,all=[],small=o.phone;S.add(H)
- const [J,buf]=await Promise.all([fetch('dar/hall.json').then(r=>r.json()),fetch('dar/hall.bin').then(r=>r.arrayBuffer())]);o.step?.(25)
- const TL=new T.TextureLoader(),tex=(u,srgb=true,rep=true)=>new Promise((y,n)=>TL.load('dar/'+u,t=>{if(srgb)t.colorSpace=T.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=small?4:8;y(t)},undefined,n)),sfx=small?'-s':''
- const [stoneT,plasterT,floorT,walnutT,darkT,leatherT,leatherB,LH,LF]=await Promise.all([...['stone','plaster','floor','walnut','dark','leather'].map(k=>tex(k+'.webp')),tex('leather-b.webp',false),tex(`light-hall${sfx}.jpg`,false,false),tex(`light-floor${sfx}.jpg`,false,false)]);o.step?.(45)
+ const both=Promise.all([fetch('dar/hall.json').then(r=>r.json()),fetch('dar/hall.bin').then(r=>r.arrayBuffer())]).then(x=>{o.step?.(28);return x})
+ const tex=(u,srgb=true,rep=true)=>picture('dar/'+u).then(i=>{const t=new T.Texture(i);if(srgb)t.colorSpace=T.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=small?4:8;t.needsUpdate=true;return t}),sfx=small?'-s':''
+ const [stoneT,plasterT,floorT,walnutT,darkT,leatherT,leatherB,LH,LF]=await Promise.all([...['stone','plaster','floor','walnut','dark','leather'].map(k=>tex(k+'.webp')),tex('leather-b.webp',false),tex(`light-hall${sfx}.webp`,false,false),tex(`light-floor${sfx}.webp`,false,false)]),[J,buf]=await both;o.step?.(45)
  for(const t of [LH,LF])t.anisotropy=2
  const canvas=(w,h,f,srgb=true)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);if(srgb)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t}
  // carved star-and-scroll panel: the same drawing gives colour and relief

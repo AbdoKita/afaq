@@ -3,17 +3,17 @@
 globalThis.haram3d=(()=>{
  const names=['belts','curtain','door','weave','arcade','wall','floor','marble','medal','lace','vine','lattice','sky']
  const base='m3d/haram/',img={};let bin
- const load=Promise.all([
-  fetch(base+'haram.bin').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>bin=b),
-  ...names.map(n=>{const i=img[n]=new Image();i.src=base+n+'.webp';return i.decode()})
- ])
- const api={ready:false,load}
- load.then(()=>api.ready=true,()=>{})
+ // The shared kit needs three small pictures. The Kaaba's own files (full) come only for the Haram; a texture made before its picture waits for it.
+ const phone=Math.min(innerWidth,innerHeight)<600,wait=[],pic=n=>picture(base+n+(phone&&n==='belts'?'-s':'')+'.webp').then(i=>{img[n]=i;for(const [k,t] of wait)if(k===n){t.image=i;t.needsUpdate=true}}),core=['marble','lattice','floor']
+ const load=Promise.all(core.map(pic));let all
+ const full=()=>all??=Promise.all([load,fetch(base+'haram.bin').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>bin=b),...names.filter(n=>!core.includes(n)).map(pic)]).then(()=>{api.ready=true},e=>{all=null;throw e})
+ const api={ready:false,load,full}
+ load.catch(()=>{})
  let kit
  api.kit=(T,renderer)=>{
   if(kit)return kit
   const {PI,sin,cos,tan}=Math,aniso=Math.min(8,renderer.capabilities.getMaxAnisotropy())
-  const tex=(n,rep,data)=>{const t=new T.Texture(img[n]);if(!data)t.colorSpace=T.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=aniso;t.needsUpdate=true;return t}
+  const tex=(n,rep,data)=>{const t=new T.Texture(img[n]);if(!data)t.colorSpace=T.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=aniso;if(img[n])t.needsUpdate=true;else wait.push([n,t]);return t}
   // Reflections: open sky, pale building ring, white floor.
   const c=document.createElement('canvas');c.width=512;c.height=256
   const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,256)
@@ -73,7 +73,7 @@ globalThis.haram3d=(()=>{
   // Evening visits keep the game's own light, so the reflections of the noon sky fade with it.
   const shine=Object.values(M).map(m=>[m,m.envMapIntensity])
   api.daylight=day=>{for(const [m,v] of shine)m.envMapIntensity=v*(day?1:.3)}
-  return kit={M,mat,tex,read,bin}
+  return kit={M,mat,tex,read,get bin(){return bin}}
  }
  api.build=(T,renderer,parent,opt={})=>{
   const {PI,sin,cos,tan}=Math,{M,mat,tex,read}=api.kit(T,renderer)

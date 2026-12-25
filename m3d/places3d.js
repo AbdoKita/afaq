@@ -2,13 +2,12 @@
 // The gate, the hall behind it, the Masa and the old market. Meshes: haram/places.bin; stone and ornament: photographs and our own drawing.
 globalThis.places3d=(()=>{
  const names=['gmarble','band','studs','leaf','coffer','safa','marwa','teak','view'],img={};let bin,extra,tints
- const load=Promise.all([
-  globalThis.haram3d?.load??Promise.reject(Error('haram')),
-  fetch('m3d/haram/places.bin').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>bin=b),
-  ...names.map(n=>{const i=img[n]=new Image();i.src='m3d/haram/'+n+'.webp';return i.decode()})
- ])
- const api={ready:false,load}
- load.then(()=>api.ready=true,()=>{})
+ // As in haram3d: a small shared part, and the rest (full) only for the Haram.
+ const wait=[],pic=n=>picture('m3d/haram/'+n+'.webp').then(i=>{img[n]=i;for(const [k,t] of wait)if(k===n){t.image=i;t.needsUpdate=true}})
+ const load=Promise.all([globalThis.haram3d?.load??Promise.reject(Error('haram')),pic('coffer')]);let all
+ const full=()=>all??=Promise.all([load,haram3d.full(),fetch('m3d/haram/places.bin').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>bin=b),...names.filter(n=>n!=='coffer').map(pic)]).then(()=>{api.ready=true},e=>{all=null;throw e})
+ const api={ready:false,load,full}
+ load.catch(()=>{})
  // Plain painted parts share one material and one draw call.
  const flat={pale:'#ece5d6',white:'#f5f1e8',ink:'#2b2d33',jade:'#1f5a45',wood:'#7a4a2b',brick:'#a8563b',plaster:'#e6d3b3',stonewall:'#cdb594',plaster2:'#efe3cd',warm:'#c99a63',steel:'#b9bec4',p0:'#5b2f1c',p1:'#b8742f',p2:'#7c9a4e',p3:'#d9b36a',p4:'#7fc3c9',p5:'#1d7f78',p6:'#b2355a',p7:'#33507a',p8:'#d98b2b'}
  function merge(T,geo,layers){
@@ -26,7 +25,7 @@ globalThis.places3d=(()=>{
  api.flat=flat;api.merge=merge;api.bin=()=>bin
  api.prepare=(T,renderer)=>{
   const kit=haram3d.kit(T,renderer),{mat}=kit,both=T.DoubleSide
-  const tex=n=>{const t=new T.Texture(img[n]);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;t.needsUpdate=true;return t}
+  const tex=n=>{const t=new T.Texture(img[n]);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;if(img[n])t.needsUpdate=true;else wait.push([n,t]);return t}
   const relief=(n,o)=>{const map=tex(n);return mat({map,bumpMap:map,bumpScale:1.4,roughness:.6,envMapIntensity:.55,...o})}
   if(!extra){
    const glow=(c,k)=>new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:k,roughness:.4,side:both})

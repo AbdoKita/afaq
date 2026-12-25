@@ -12,7 +12,7 @@ const Go=(()=>{
  function slide(p,feet){for(let k=0;k<4;k++){let worst=null,pen=0;for(const h of [.62,.95,1.3,1.6]){const t=g.solid.touch(p.x,feet+h,p.z,BODY);if(t&&BODY-t.d>pen&&hypot(t.x,t.z)>.25*(t.d||1e-6)){pen=BODY-t.d;worst=t}}if(!worst)break;const l=hypot(worst.x,worst.z)||1e-6;p.x+=worst.x/l*(pen+.002);p.z+=worst.z/l*(pen+.002)
    const i=(g.vel.x*worst.x+g.vel.z*worst.z)/l;if(i<0){g.vel.x-=i*worst.x/l;g.vel.z-=i*worst.z/l}}
   for(const q of D().sacred||[])if(p.y<q.y){const d=hypot(p.x-q.x,p.z-q.z);if(d<(q.walk||0)){p.x=q.x+(p.x-q.x)/d*q.walk;p.z=q.z+(p.z-q.z)/d*q.walk}}
-  const R=D().walk.radius,d=hypot(p.x,p.z);if(d>R){p.x*=R/d;p.z*=R/d}}
+  const R=D().walk.radius,d=hypot(p.x,p.z);if(d>R&&!(D().walk.reach||[]).some(q=>p.x>q[0]&&p.x<q[2]&&p.z>q[1]&&p.z<q[3])){p.x*=R/d;p.z*=R/d}}
  const bodyFree=(x,z,feet)=>[.62,1.1,1.6].every(h=>!g.solid.touch(x,feet+h,z,BODY+.12))
  // a place where someone may stand: on the walking floor, room for the body, nothing above
  g.standable=(x,z,open=true)=>{if(hypot(x,z)>D().walk.radius-2||(D().sacred||[]).some(q=>hypot(x-q.x,z-q.z)<q.r))return null;const k=(D().decks||[]).find(q=>x>q[0]&&x<q[2]&&z>q[1]&&z<q[3]),b=k?k[4]:0,f=g.solid.floor(x,z,b+1.2,b-1);if(abs(f-b)>1||!bodyFree(x,z,f))return null;if(open&&g.solid.ceil(x,z,f+1.9,140)<f+139)return null;return f}
