@@ -4,7 +4,7 @@ const $=s=>document.querySelector(s),T=THREE,{PI,sin,cos,min,max,abs,exp,hypot,a
 const phone=min(innerWidth,innerHeight)<600
 const SLOTS=[[0,200],[-300,0],[300,0]],C=[],SET=Object.assign({q:'auto',eve:false,bob:true,calm:matchMedia('(prefers-reduced-motion:reduce)').matches,sens:1},JSON.parse(localStorage.set||'{}')),keep=()=>localStorage.set=JSON.stringify(SET)
 // a place is only data: places/<id>/place.json. Its scripts load the first time somebody asks for it.
-const scripts={},script=u=>scripts[u]??=new Promise((y,n)=>{const e=document.createElement('script');e.async=false;e.src=u+'?v=14';e.onload=y;e.onerror=()=>n(Error(u));document.head.append(e)});let INDEX
+const scripts={},script=u=>scripts[u]??=new Promise((y,n)=>{const e=document.createElement('script');e.async=false;e.src=u+'?v=15';e.onload=y;e.onerror=()=>n(Error(u));document.head.append(e)});let INDEX
 async function fetchPlace(id,slot){const d=await fetch(`places/${id}/place.json`).then(r=>{if(!r.ok)throw Error(id);return r.json()}),w=d.walk;await Promise.all(d.model.scripts.map(script))
  return {id,d,x:SLOTS[slot][0],z:SLOTS[slot][1],R:d.mini.radius,rot:d.model.yaw,mid:d.model.offset,pitch:d.mini.pitch,way:d.camera.way,to:d.camera.reveal,piv:d.camera.pillar,face:d.camera.face,up:d.camera.up,tz:d.timezone,city:d.city,land:d.country,n:d.name,p:d.caption,low:d.model.neighbourHeight}}
 let cur=0,mode='load',s=0,goal=0,auto=false,q=0,qg=0,leanB=0,hold=0,look=[0,0],hv=[0,0],hl=[0,0],orb=0,orbV=0,pos=new T.Vector3(),walk=0,keys={},trip=null,intro=0,tau=1.4,tauG=1.4,wlk=null,freeT=0,home=new T.Vector3()
@@ -59,7 +59,7 @@ let ac,shelter=0 // sound.js opens the audio
 function tap(f,g,len){if(!ac||ac.state!=='running')return;const n=ac.createBufferSource(),b=ac.createBuffer(1,ac.sampleRate*len,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*exp(-i/d.length*7);n.buffer=b;const w=ac.createBiquadFilter();w.type='bandpass';w.frequency.value=f;w.Q.value=1.4;const a=ac.createGain();a.gain.value=g;n.connect(w).connect(a).connect(ac.destination);n.start()}
 
 /* ---- interface ---- */
-const setM=m=>{mode=m;if(m!=='free')globalThis.Quran?.stop();document.body.dataset.m=m},tags=SLOTS.map((c,i)=>{const b=document.createElement('button');b.onclick=()=>pick(i);$('#tags').append(b);return b})
+const setM=m=>{mode=m;if(m!=='free')globalThis.Quran?.stop();else globalThis.Count?.place(C[cur]);document.body.dataset.m=m},tags=SLOTS.map((c,i)=>{const b=document.createElement('button');b.onclick=()=>pick(i);$('#tags').append(b);return b})
 function fly(to,ms,then){trip={p:cam.position.clone(),l:aim.clone(),t:0,ms,then,to}}
 let asked=-1
 function pick(i){if(mode==='travel'||mode==='free'||mode==='lean')return;if(!C[i]?.g){asked=i;say('لحظات ويصل '+(tags[i].textContent||'المكان'),9000);get(i).then(()=>{if(asked===i&&C[i]?.g&&(mode==='home'||mode==='table'))pick(i)},()=>say('تعذّر تحميل المكان. حاول مرة أخرى'));return}asked=-1;$('#say').classList.remove('on');cur=i;tauG=tau;light();orb=orbV=0;$('#table h2').textContent=C[i].city;$('#table p').textContent=C[i].n+' · '+C[i].land;s=goal=0;setM('table');fly('table',SET.calm?300:2300);tap(180,.2,.3);const c=C[i];setTimeout(()=>{if(cur===i&&(mode==='table'||mode==='travel'))prepare(c)},SET.calm?400:2500)}

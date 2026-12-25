@@ -23,7 +23,7 @@ globalThis.Quran=(()=>{
  function stop(t=''){clearTimeout(late);if(a&&on&&a.currentTime)held=a.currentTime;on=false;a?.pause();show(t)}
  function lost(){stop(LOST);a.removeAttribute('src');a.load()}
  function player(){if(a)return;a=new Audio();a.preload='none'
-  a.onplaying=()=>{if(!on){a.pause();return}clearTimeout(late);show('')};a.onwaiting=()=>{if(on){show('جارٍ التحميل…');watch()}}
+  a.onplaying=()=>{if(!on){a.pause();return}clearTimeout(late);show('');globalThis.Count?.quran(nile(pick().r))};a.onwaiting=()=>{if(on){show('جارٍ التحميل…');watch()}}
   a.onended=()=>{on=false;held=0;show('')};a.onerror=()=>{if(on)lost()};a.onpause=()=>{if(on&&a.paused&&!a.ended)stop()}} // paused from the headset or by a call
  const watch=()=>{clearTimeout(late);late=setTimeout(()=>on&&lost(),25000)}
  function play(){const p=pick(),u=url(p);if(navigator.onLine===false){show(LOST);return}player();if(!Sound.on)Sound.toggle()
