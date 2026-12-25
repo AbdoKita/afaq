@@ -1,0 +1,40 @@
+{
+ "madinah-quba": {
+  "half": 124,
+  "wide": 124,
+  "px": 496
+ },
+ "makkah-haram": {
+  "half": 160,
+  "wide": 160,
+  "px": 640
+ },
+ "madinah-nabawi": {
+  "half": 140,
+  "wide": 140,
+  "px": 560
+ },
+ "quds-aqsa": {
+  "half": 120,
+  "wide": 120,
+  "px": 480
+ },
+ "madinah-streets": {
+  "half": 376,
+  "wide": 620,
+  "px": 1240,
+  "osm": 1
+ },
+ "makkah-streets": {
+  "half": 312,
+  "wide": 480,
+  "px": 960,
+  "osm": 1
+ },
+ "quds-streets": {
+  "half": 248,
+  "wide": 330,
+  "px": 1320,
+  "osm": 1
+ }
+}

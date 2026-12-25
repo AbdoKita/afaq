@@ -1,0 +1,25 @@
+{
+ "makkah-haram": {"marks": [
+  {"name": "الكعبة المشرفة", "at": [0, 0], "r": 14, "icon": "kaaba", "goal": 1}]},
+ "makkah-streets": {"go": {"id": "makkah-haram", "name": "المسجد الحرام"}, "marks": [
+  {"name": "الكعبة المشرفة", "at": [337.9, -97.2], "r": 14, "icon": "kaaba", "goal": 1, "door": {"at": [129.1, 37.5], "name": "باب الملك فهد", "go": "makkah-haram"}},
+  {"name": "باب الملك فهد", "at": [116.8, 45.4], "icon": "gate"},
+  {"name": "باب العمرة", "at": [171, -132.4], "icon": "gate"}]},
+ "madinah-nabawi": {"marks": [
+  {"name": "القبة الخضراء", "at": [5.6, -31], "r": 16, "icon": "green", "goal": 1}]},
+ "madinah-streets": {"go": {"id": "madinah-nabawi", "name": "المسجد النبوي"}, "marks": [
+  {"name": "القبة الخضراء", "at": [445.4, -158.6], "r": 16, "icon": "green", "goal": 1},
+  {"name": "مسجد الغمامة", "at": [-13.3, 34.2], "r": 26, "icon": "mosque"},
+  {"name": "مسجد أبي بكر الصديق", "at": [-72.1, -5.2], "r": 20, "icon": "mosque"},
+  {"name": "مسجد علي بن أبي طالب", "at": [-72.9, -96.1], "r": 20, "icon": "mosque"}]},
+ "madinah-quba": {"marks": [
+  {"name": "المحراب", "at": [0, 44], "r": 8, "icon": "gate"},
+  {"name": "صحن المسجد", "at": [0, -4], "r": 6, "icon": "gate"},
+  {"name": "مسجد قباء", "at": [0, 28], "r": 8, "icon": "mosque", "goal": 1}]},
+ "quds-aqsa": {"marks": [
+  {"name": "قبة الصخرة", "at": [0, -13], "r": 22, "icon": "gold"},
+  {"name": "المصلى القبلي", "at": [0, 44], "r": 14, "icon": "lead", "goal": 1}]},
+ "quds-streets": {"go": {"id": "quds-aqsa", "name": "المسجد الأقصى"}, "marks": [
+  {"name": "المسجد الأقصى", "at": [57, 0], "r": 5, "icon": "lead", "goal": 1},
+  {"name": "سوق القطانين", "at": [0, 0], "r": 4, "icon": "gate"}]}
+}
