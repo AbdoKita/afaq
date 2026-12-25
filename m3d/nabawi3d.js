@@ -101,18 +101,45 @@ globalThis.nabawi3d=(()=>{
  let cut
  const X4=[-1.5,-.5,.5,1.5].map(k=>k*PX),Z4=[-1.5,-.5,.5,1.5].map(k=>k*PZ),X5=[-2,-1,0,1,2].map(k=>k*PX),Z5=[-2,-1,0,1,2].map(k=>k*PZ)
  // M puts the hall in its place: 30.4 by 36.4 metres, its west side is the wall of the courtyard with the doors
- function hall(T,root,kit,tool,M){const mt=materials(T,kit,tool),g=cut??=pieces(T),at=(...a)=>M.clone().multiply(Shape.at(T,...a)),group=new T.Group();root.add(group)
+ function hall(T,root,kit,tool,M,gate){const mt=materials(T,kit,tool),g=cut??=pieces(T),at=(...a)=>M.clone().multiply(Shape.at(T,...a)),group=new T.Group();root.add(group)
   const add=(geo,m,L)=>{const a=new T.InstancedMesh(geo,m,L.length);L.forEach((p,i)=>a.setMatrixAt(i,p));a.computeBoundingSphere();group.add(a);return a},put=(k,L)=>{for(const m in g[k])add(g[k][m],mt[m],L)}
   put('pier',[...X4.flatMap(x=>Z4.map(z=>at(x,0,z))),...Z4.map(z=>at(15.2,0,z)),...X4.flatMap(x=>[-1,1].map(s=>at(x,0,s*18.2))),...[Z4[0],Z4[3]].map(z=>at(-14.75,0,z))]);put('corbel',[Z4[1],Z4[2]].map(z=>at(-14.75,0,z)))
-  put('archX',X5.flatMap(x=>Z4.map(z=>at(x,0,z))));put('archZ',X4.flatMap(x=>Z5.map(z=>at(x,0,z))));put('ceil',X5.flatMap(x=>Z5.map(z=>at(x,0,z))));put('shelf',[-1,1].flatMap(s=>[X4[1],X4[2]].map(x=>at(x+.9,0,s*Z4[2]))));put('cool',[at(13.6,0,0,PI),at(-14.1,0,-7.3),at(-14.1,0,7.3)])
+  put('archX',X5.flatMap(x=>Z4.map(z=>at(x,0,z))));put('archZ',X4.flatMap(x=>Z5.map(z=>at(x,0,z))));put('ceil',X5.flatMap(x=>Z5.map(z=>at(x,0,z))));put('shelf',[-1,1].flatMap(s=>[X4[1],X4[2]].map(x=>at(x+.9,0,s*Z4[2]))));put('cool',[...gate?[]:[at(13.6,0,0,PI)],at(-14.1,0,-7.3),at(-14.1,0,7.3)])
   const rings=[...X5.map(x=>[x,0]),...[-1,1].flatMap(s=>[X5[1],X5[3]].map(x=>[x,s*PZ]))];put('ring',rings.map(([x,z])=>at(x,0,z)))
   // carpets on either side of a marble way; the lamps lie on them as pools of light
   const f=maker(),L=glow(PX/2,PZ/2,.2),lay=(m,z0,z1,size,col)=>{const nx=30,nz=max(2,Math.round((z1-z0)/1.04));for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const x=[-15.2+i*30.4/nx,-15.2+(i+1)*30.4/nx],z=[z0+(z1-z0)*j/nz,z0+(z1-z0)*(j+1)/nz];f.quad(m,[x[0],.015,z[0]],[x[1],.015,z[0]],[x[1],.015,z[1]],[x[0],.015,z[1]],[0,1,0],col,[[x[0]/size,z[0]/size],[x[1]/size,z[0]/size],[x[1]/size,z[1]/size],[x[0]/size,z[1]/size]])}}
   lay('rug',-18.2,-2.2,3,[1.15,1.1,1.05]);lay('rug',2.2,18.2,3,[1.15,1.1,1.05]);lay('marble',-2.2,2.2,2.2,[1.1,1.08,1.02]);f.bake('rug',L);f.bake('marble',L);const F=f.out(T);for(const m in F){const a=new T.Mesh(F[m],mt[m]);a.applyMatrix4(M);a.userData.air=true;group.add(a)}
   // walls beyond the last arches
-  const w=(...a)=>at(...a),W=[...Z5.map(z=>w(15.2,0,z,-PI/2,PZ/6,9.2/8.75,1)),...X5.flatMap(x=>[w(x,0,-18.2,0,PX/6,9.2/8.75,1),w(x,0,18.2,PI,PX/6,9.2/8.75,1)])];tool.put('nwall',W,group,g=>{const a=g.attributes.ao;for(let i=0;i<a.count;i++)a.setX(i,a.getX(i)*.74);return g},'pillars')
+  const w=(...a)=>at(...a),W=[...Z5.filter(z=>!gate||z).map(z=>w(15.2,0,z,-PI/2,PZ/6,9.2/8.75,1)),...X5.flatMap(x=>[w(x,0,-18.2,0,PX/6,9.2/8.75,1),w(x,0,18.2,PI,PX/6,9.2/8.75,1)])];const dim=g=>{const a=g.attributes.ao;for(let i=0;i<a.count;i++)a.setX(i,a.getX(i)*.74);return g};tool.put('nwall',W,group,dim,'pillars');if(gate){tool.put('nwall',[w(15.2,0,0,-PI/2,PZ/6,9.2/8.75,1)],group,g=>Shape.hole(T,dim(g),[-1.45*6/PZ,-.1,-2,1.45*6/PZ,3.75*8.75/9.2,2]),'pillars');passage(T,group,mt,M);court(T,group,kit,M)}
   const h=[];for(const x of [...X4,15.2])for(const z of [...Z4])for(const [a,b] of x>15?[[-.72,0]]:[[.72,0],[-.72,0],[0,1.12],[0,-1.12]])h.push(new T.Vector3(x+a,5.5,z+b).applyMatrix4(M));for(const [x,z] of rings)for(let i=0;i<12;i++){const t=(i+.5)*PI/6;h.push(new T.Vector3(x+1.94*sin(t),6.7,z+1.94*cos(t)).applyMatrix4(M))}
   group.add(new T.Points(new T.BufferGeometry().setFromPoints(h),mt.halo));group.userData.inner=true;return group}
+ // the way out to the court, in the middle of the far wall: a gilt frame, two open leaves of pierced bronze, and the depth of the wall (2.3 m)
+ let leaf
+ function passage(T,group,mt,M){const m=maker()
+  leaf??=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,map:paint(T,256,706,(g,w,h)=>{const R=(c,x,y,a,b)=>{g.fillStyle=c;g.fillRect(x,y,a,b)};R('#4a3018',0,0,w,h);R('#a87a34',10,10,w-20,h-20);R('#d3a24c',28,28,w-56,72);R('#3a2413',28,122,w-56,h-190);g.save();g.beginPath();g.rect(28,122,w-56,h-190);g.clip();g.strokeStyle='#8a6030';g.lineWidth=5;for(let i=-24;i<12;i++){g.beginPath();g.moveTo(i*32,122);g.lineTo(i*32+h,122+h);g.moveTo(w-i*32,122);g.lineTo(w-i*32-h,122+h);g.stroke()}g.fillStyle='#d8ac58';for(let i=0;i<9;i++)for(let j=0;j<34;j++){g.beginPath();g.arc(16+i*32+(j%2)*16,122+j*16,3,0,7);g.fill()}for(const [q,z,n,c] of [[104,90,18,'#d9a94f'],[84,76,24,'#8c5f28'],[72,62,16,'#e2b660'],[52,44,12,'#a06f2e'],[40,20,8,'#e6bd6a']]){star(g,w,h*.52,q,z,n);g.fillStyle=c;g.fill()}g.restore()},false)})
+  // floor, sides and top of the opening
+  m.quad('marble',[15.1,.012,-1.45],[17.6,.012,-1.45],[17.6,.012,1.45],[15.1,.012,1.45],[0,1,0],[.8,.77,.7],[[0,0],[1.1,0],[1.1,1.3],[0,1.3]]);m.quad('stone',[15.1,3.75,-1.45],[17.6,3.75,-1.45],[17.6,3.75,1.45],[15.1,3.75,1.45],[0,-1,0],[.62,.56,.46]);
+  for(const s of [-1,1]){const a=[.66,.6,.5],b=[1,.97,.9];m.quad('stone',[15.1,0,s*1.45],[17.6,0,s*1.45],[17.6,3.75,s*1.45],[15.1,3.75,s*1.45],[0,0,-s],[a,b,b,a]);
+   // a leaf standing open against the side, and the frame
+   m.quad('leaf',[15.5,.03,s*1.36],[16.86,.03,s*1.3],[16.86,3.66,s*1.3],[15.5,3.66,s*1.36],[0,0,-s],[[.8,.8,.8],[1.05,1.05,1.05],[1.05,1.05,1.05],[.8,.8,.8]],[[0,0],[1,0],[1,1],[0,1]]);m.quad('stone',[16.86,.03,s*1.3],[16.86,.03,s*1.36],[16.86,3.66,s*1.36],[16.86,3.66,s*1.3],[1,0,0],[.3,.2,.1]);
+   m.box('stone',14.98,0,min(s*1.42,s*1.66),15.24,3.75,max(s*1.42,s*1.66),[.42,.2,.045],'xzZ');m.box('stone',17.2,0,min(s*1.42,s*1.66),17.62,3.75,max(s*1.42,s*1.66),[.4,.19,.045],'XzZ')}
+  m.box('stone',14.98,3.75,-1.66,15.24,4.02,1.66,[.5,.26,.06],'xyYzZ');m.box('stone',14.9,4.02,-1.8,15.24,4.14,1.8,[.8,.7,.52],'xyYzZ');m.box('stone',17.2,3.75,-1.66,17.62,4.02,1.66,[.5,.26,.06],'XyYzZ')
+  // nobody walks round the mosque from here: past the sill is the street, which is another place
+  const stop=new T.Mesh(new T.BoxGeometry(.3,4,3.2),mt.stone);stop.applyMatrix4(M.clone().multiply(Shape.at(T,17.8,2,0)));stop.visible=false;group.add(stop)
+  const F=m.out(T);for(const k in F){const a=new T.Mesh(F[k],k==='leaf'?leaf:mt[k]);a.applyMatrix4(M);if(k==='marble')a.userData.air=true;group.add(a)}}
+ // what is seen through that door: the court under its umbrellas, as it stands on the street side (the same columns at the same distances).
+ // It is drawn squeezed along the line of sight into the few metres behind the wall, so that it covers the houses of this place and looks as deep as it is
+ function court(T,group,kit,M){const m=maker(),X=17.7,E=[.62,.56,.46],rows=[36,62,87,113],cols=[-59.5,-34,-8.4,17.1,42.6]
+  for(let i=0;i<12;i++)for(let j=0;j<12;j++){const a=i*10.8,z=-66+j*11;m.quad('m',[X+a,0,z],[X+a+10.8,0,z],[X+a+10.8,0,z+11],[X+a,0,z+11],[0,1,0],[.8,.79,.77])}
+  for(const d of [5,8,23.5,49,74.5,100])m.quad('m',[X+d,.01,-60],[X+d+.5,.01,-60],[X+d+.5,.01,60],[X+d,.01,60],[0,1,0],[.27,.27,.28]);for(const z of [-21,-4.6,4.6,29.8])m.quad('m',[X+8,.01,z],[X+120,.01,z],[X+120,.01,z+.45],[X+8,.01,z+.45],[0,1,0],[.3,.3,.31])
+  // canopy, columns, lanterns and the ribs opening into the cloth
+  for(let i=0;i<5;i++)for(let j=0;j<5;j++){const a=2+i*25,z=-64+j*25.5;m.quad('m',[X+a,13.6,z],[X+a+25,13.6,z],[X+a+25,13.6,z+25.5],[X+a,13.6,z+25.5],[0,1,0],E)}
+  for(const d of rows)for(const z of cols){const x=X+d;m.tube('m',x,z,[[1.05,0],[1.05,.9],[.62,1.1],[.6,6.2]],10,[.55,.34,.27]);m.tube('m',x,z,[[.72,6.2],[.62,7.6]],8,[.75,.42,.1]);m.tube('m',x,z,[[.62,7.6],[1.1,9.4],[3.4,12],[8.5,13.55]],16,(a,k)=>k<2?[.3,.22,.14]:Math.round(a/PI*8)%2?[.46,.38,.28]:[.68,.62,.52])}
+  // the hotels across the court
+  for(let j=0;j<11;j++){const z=-66+j*12,c=[[.62,.5,.36],[.7,.6,.45],[.55,.47,.38]][j%3];m.quad('m',[X+126,0,z],[X+126,0,z+12],[X+126,15,z+12],[X+126,15,z],[-1,0,0],c);for(let k=0;k<4;k++)for(let e=0;e<4;e++)m.quad('m',[X+125.7,1+k*3.4,z+1+e*2.8],[X+125.7,1+k*3.4,z+2.6+e*2.8],[X+125.7,3.2+k*3.4,z+2.6+e*2.8],[X+125.7,3.2+k*3.4,z+1+e*2.8],[-1,0,0],[.16,.17,.18])}
+  const mat=kit.mat({color:'#ffffff',vertexColors:true,roughness:.95,envMapIntensity:.5,side:T.DoubleSide}),old=mat.onBeforeCompile
+  mat.onBeforeCompile=o=>{old(o);o.vertexShader=o.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n{vec3 eye=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;transformed=eye+(transformed-eye)*(17.7+(transformed.x-17.7)*.05-eye.x)/(transformed.x-eye.x);}')};mat.customProgramCacheKey=()=>'nabawi-court'
+  const a=new T.Mesh(m.out(T).m,mat);a.applyMatrix4(M);a.frustumCulled=false;a.visible=false;a.userData.air=true;group.add(a);group.userData.court=a}
  /* ---- mist fans: two white drums on every umbrella column, turning quietly ---- */
  const turn={value:0}
  function fans(T,root,kit,spots,posts){

@@ -4,7 +4,7 @@ const $=s=>document.querySelector(s),T=THREE,{PI,sin,cos,min,max,abs,exp,hypot,a
 const phone=min(innerWidth,innerHeight)<600
 const SLOTS=[[0,200],[-300,0],[300,0]],C=[],SET=Object.assign({q:'auto',eve:false,bob:true,calm:matchMedia('(prefers-reduced-motion:reduce)').matches,sens:1},JSON.parse(localStorage.set||'{}')),keep=()=>localStorage.set=JSON.stringify(SET)
 // a place is only data: places/<id>/place.json. Its scripts load the first time somebody asks for it.
-const scripts={},script=u=>scripts[u]??=new Promise((y,n)=>{const e=document.createElement('script');e.async=false;e.src=u+'?v=10';e.onload=y;e.onerror=()=>n(Error(u));document.head.append(e)});let INDEX
+const scripts={},script=u=>scripts[u]??=new Promise((y,n)=>{const e=document.createElement('script');e.async=false;e.src=u+'?v=11';e.onload=y;e.onerror=()=>n(Error(u));document.head.append(e)});let INDEX
 async function fetchPlace(id,slot){const d=await fetch(`places/${id}/place.json`).then(r=>{if(!r.ok)throw Error(id);return r.json()}),w=d.walk;await Promise.all(d.model.scripts.map(script))
  return {id,d,x:SLOTS[slot][0],z:SLOTS[slot][1],R:d.mini.radius,rot:d.model.yaw,mid:d.model.offset,pitch:d.mini.pitch,way:d.camera.way,to:d.camera.reveal,piv:d.camera.pillar,face:d.camera.face,up:d.camera.up,tz:d.timezone,city:d.city,land:d.country,n:d.name,p:d.caption,low:d.model.neighbourHeight}}
 let cur=0,mode='load',s=0,goal=0,auto=false,q=0,qg=0,leanB=0,hold=0,look=[0,0],hv=[0,0],hl=[0,0],orb=0,orbV=0,pos=new T.Vector3(),walk=0,keys={},trip=null,intro=0,tau=1.4,tauG=1.4,wlk=null,freeT=0,home=new T.Vector3()
@@ -19,13 +19,15 @@ const c3=h=>new T.Color(h),K=[ // dawn, morning, noon, sunset, night
  {az:3.2,el:1.15,sun:'#fff6e4',i:3.1,up:'#f4f8ff',dn:'#d8c6aa',h:1.25,e:1,a:'#e4e8e6',b:'#8fbbdf',c:'#2f6db0',f:'#dfe4e4',x:.82,n:0},
  {az:4.5,el:.2,sun:'#ffae66',i:3,up:'#ffd9b0',dn:'#b18a72',h:.85,e:.6,a:'#ffb56b',b:'#e2a08a',c:'#4a5f92',f:'#e0a983',x:.92,n:0},
  {az:5.2,el:1,sun:'#ffe9c9',i:1.05,up:'#ffe6c4',dn:'#8d7050',h:.8,e:.42,a:'#2c3a5e',b:'#16233f',c:'#070d1c',f:'#27304a',x:1.02,n:1}].map(k=>{for(const n of ['sun','up','dn','a','b','c','f'])k[n]=c3(k[n]);return k})
-const L={},cA=new T.Color();function hour(t){const i=min(3,t|0),f=t-i,a=K[i],b=K[i+1];for(const n in a)L[n]=a[n].isColor?(L[n]??=c3('#fff')).copy(a[n]).lerp(b[n],f):mix(a[n],b[n],f)}
+const L={},cA=new T.Color();// a place may colour its own sky: light.sky {"3":{...}} in place.json, by the hour's number.
+const skies=new Map([[undefined,K]]),table=s=>{if(!skies.has(s))skies.set(s,K.map((k,i)=>{const o={...k};for(const n in s[i]||{})o[n]=typeof s[i][n]==='string'?c3(s[i][n]):s[i][n];return o}));return skies.get(s)}
+function hour(t,s){const Q=table(s),i=min(3,t|0),f=t-i,a=Q[i],b=Q[i+1];for(const n in a)L[n]=a[n].isColor?(L[n]??=c3('#fff')).copy(a[n]).lerp(b[n],f):mix(a[n],b[n],f)}
 const U={k:{value:0},d:{value:new T.Vector3()},a:{value:null},b:{value:null},c:{value:null},s:{value:null},n:{value:0},t:{value:0},w0:{value:0}}
 const sky=new T.Mesh(new T.SphereGeometry(1900,40,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:U,vertexShader:'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:`varying vec3 v;uniform vec3 d,a,b,c,s;uniform float n,t,w0;float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}float o(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
  void main(){vec3 w=normalize(v);float y=max(w.y,0.);vec3 q=mix(a,b,smoothstep(0.,.24,y));q=mix(q,c,smoothstep(.14,.85,y));float g=max(dot(w,d),0.);q+=s*(pow(g,8.)*.22+pow(g,200.)*.6)*(1.-n);
  vec2 p=w.xz/(y+.16)*1.5+t*.004;float f=o(p)*.5+o(p*2.3+4.)*.28+o(p*5.1)*.14+o(p*11.)*.08;f=smoothstep(.5,.78,f+w0*.2*pow(g,14.))*smoothstep(.02,.2,y);q=mix(q,mix(q*1.05+.04,s*.55+a*.5,.7),f*.6*(1.-.75*n));
- vec2 z=floor(vec2(atan(w.z,w.x)*150.,asin(clamp(w.y,-1.,1.))*150.));q+=n*step(.9965,h(z))*h(z+3.)*smoothstep(.08,.4,y)*(1.-f);gl_FragColor=vec4(q,1.);
+ if(n>.01){float e=asin(clamp(w.y,-1.,1.))*110.,r=floor(e),c0=cos((r+.5)/110.),N=max(6.,floor(691.*c0));vec2 u=vec2((atan(w.z,w.x)/6.28319+.5)*N,e),z=vec2(floor(u.x),r),k=(fract(u)-.5-(vec2(h(z+7.),h(z+11.))-.5)*.6);float m=h(z+3.);q+=n*step(.9935,h(z))*(.35+.9*m*m)*exp(-dot(k,k)*mix(46.,17.,m*m))*smoothstep(.04,.35,y)*(1.-f);}gl_FragColor=vec4(q,1.);
  #include <colorspace_fragment>
  }`}));sky.frustumCulled=false;X.add(sky)
 /* ---- places ---- */
@@ -50,7 +52,7 @@ function place(c){const t0=performance.now();
 }
 // before the first place has come, the house stands alone
 const NONE={id:'',x:0,z:200,d:{light:{exposure:1,clouds:1}},root:{userData:{}},inv:new T.Matrix4()}
-const sd=new T.Vector3();function light(){hour(tau);const c=C[cur]||NONE,q=c.d.light.sun;if(q){const i=min(3,tau|0);L.az=mix(q[i],q[i+1],tau-i)+c.rot}sd.set(cos(L.el)*sin(L.az),sin(L.el),cos(L.el)*cos(L.az));U.d.value.copy(sd);U.a.value=L.a;U.b.value=L.b;U.c.value=L.c;U.s.value=L.sun;U.n.value=L.n;U.w0.value=c.d.light.clouds||0;sun.target.position.set(c.x,0,c.z);sun.position.copy(sun.target.position).addScaledVector(sd,230);sun.target.updateMatrixWorld();sun.color.copy(L.sun);sun.intensity=L.i;hemi.color.copy(L.up);hemi.groundColor.copy(L.dn);hemi.intensity=L.h;S.fog.color.copy(L.f);for(const [m,x] of shine)m.envMapIntensity=x*L.e;R.shadowMap.needsUpdate=true}
+const sd=new T.Vector3();function light(){const c=C[cur]||NONE,q=c.d.light.sun;hour(tau,c.d.light.sky);if(q){const i=min(3,tau|0);L.az=mix(q[i],q[i+1],tau-i)+c.rot}sd.set(cos(L.el)*sin(L.az),sin(L.el),cos(L.el)*cos(L.az));U.d.value.copy(sd);U.a.value=L.a;U.b.value=L.b;U.c.value=L.c;U.s.value=L.sun;U.n.value=L.n;U.w0.value=c.d.light.clouds||0;sun.target.position.set(c.x,0,c.z);sun.position.copy(sun.target.position).addScaledVector(sd,230);sun.target.updateMatrixWorld();sun.color.copy(L.sun);sun.intensity=L.i;hemi.color.copy(L.up);hemi.groundColor.copy(L.dn);hemi.intensity=L.h;S.fog.color.copy(L.f);for(const [m,x] of shine)m.envMapIntensity=x*L.e;R.shadowMap.needsUpdate=true}
 
 /* ---- small touches of stone and brass; the sound of walking is in sound.js ---- */
 let ac,shelter=0 // sound.js opens the audio
@@ -64,7 +66,7 @@ function pick(i){if(mode==='travel'||mode==='free'||mode==='lean')return;if(!C[i
 // a place that is not on show takes the last slot
 const got=[],slotOf=[]
 function get(i,id=slotOf[i]||INDEX.featured[i],step){if(got[i]&&slotOf[i]===id)return got[i];slotOf[i]=id
- return got[i]=(async()=>{const c=await fetchPlace(id,i);step?.(30);await kitFor(c);step?.(65);if(slotOf[i]!==id)return;await rest();if(C[i]?.g)S.remove(C[i].g);C[i]=c;place(c);show(i);step?.(78);const k=R.compileAsync(S,cam);await warm(c.root);await k;R.shadowMap.needsUpdate=true})().catch(e=>{if(slotOf[i]===id)got[i]=null;throw e})}
+ return got[i]=(async()=>{const c=await fetchPlace(id,i);step?.(30);await kitFor(c);step?.(65);if(slotOf[i]!==id)return;await rest();if(C[i]?.g)S.remove(C[i].g);C[i]=c;place(c);show(i);step?.(78);oneSide(c.root);const k=R.compileAsync(S,cam);await warm(c.root);await k;R.shadowMap.needsUpdate=true})().catch(e=>{if(slotOf[i]===id)got[i]=null;throw e})}
 async function want(id){let i=C.findIndex(c=>c?.id===id);if(i<0){i=INDEX.featured.indexOf(id);if(i<0||slotOf[i]&&slotOf[i]!==id)i=2;tags[i].textContent=INDEX.places.find(p=>p.id===id).city;get(i,id).catch(()=>{})}pick(i)}
 const show=i=>{oneKind(C[i].root);dar.plate(i,C[i].n);tags[i].textContent=C[i].city};const kitFor=c=>globalThis.WORLD?.[c.id]?.load?WORLD[c.id].load():c.d.model.builder==='haram'?places3d.full():Promise.all([c.d.model.key,...c.d.model.interior||[]].map(holy3d.load))
 const goHome=(ms=2200)=>{s=goal=0;hl=[0,0];home.copy(H0());setM('home');fly('home',SET.calm?300:ms)};$('#all').onclick=()=>goHome()
@@ -77,19 +79,19 @@ const tm=$('#time'),tb=[...document.querySelectorAll('.tt button')],setT=v=>{tau
 $('#now').onclick=()=>{const p=new Intl.DateTimeFormat('en-GB',{timeZone:C[cur].tz,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date()).split(':'),h=+p[0]+p[1]/60,k=[[0,4],[4.3,4],[5.3,0],[8.5,1],[12.3,2],[15.5,2.5],[17.6,3],[19,4],[24,4]];if(h<5.3&&h>4.3)return setT(0);for(let i=1;i<k.length;i++)if(h<=k[i][0]){const f=(h-k[i-1][0])/(k[i][0]-k[i-1][0]);return setT(i===2?0:mix(k[i-1][1],k[i][1],f))}}
 const rg=$('#s'),out=$('.lever output');let held=false,notch=0
 $('#start').onclick=()=>{ready(C[cur]);setM('travel');s=goal=0;auto=false;rg.value=0};rg.oninput=()=>{goal=rg.value/1000;auto=false;held=true};rg.onchange=()=>{held=false;if(goal>.5){goal=1;auto=true}};$('#auto').onclick=()=>{goal=1;auto=true};$('#stop').onclick=()=>{auto=false;goal=0;setTimeout(()=>{if(goal===0&&mode==='travel')setM('table')},900)}
-$('#peek').onclick=()=>qg=1;$('#back').onclick=async()=>{if(dar.ghost){document.body.classList.remove('arrive');menu(false);if(document.pointerLockElement)document.exitPointerLock();await openHall()}if(document.pointerLockElement)document.exitPointerLock();menu(false);document.body.classList.remove('clean');pos.copy(cam.position);const l=aim.clone();s=goal=0;orb=orbV=0;rg.value=0;setM('back');trip={p:pos.clone(),l,t:0,ms:SET.calm?600:6500,to:'back',then:()=>{setM('table')}}}
-addEventListener('keydown',e=>{if(e.target===fi)return;keys[e.code]=1;if(mode==='free')freeKey(e);if(mode==='lean'&&/^Arrow(Left|Right)$/.test(e.code))qg=cl(qg+.2)});addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>{keys={};walk=0;Go.stick=[0,0];Go.up=0})
+$('#homeb').onclick=()=>$('#back').onclick();$('#peek').onclick=()=>qg=1;$('#back').onclick=async()=>{if(START==='map'){menu(false);if(document.pointerLockElement)document.exitPointerLock();if(Go.tour)Go.tour=null;document.body.classList.remove('clean','film','fly');veil(async()=>{await openMap();Map3.show(false)});return}if(dar.ghost){document.body.classList.remove('arrive');menu(false);if(document.pointerLockElement)document.exitPointerLock();await openHall()}if(document.pointerLockElement)document.exitPointerLock();menu(false);document.body.classList.remove('clean');pos.copy(cam.position);const l=aim.clone();s=goal=0;orb=orbV=0;rg.value=0;setM('back');trip={p:pos.clone(),l,t:0,ms:SET.calm?600:6500,to:'back',then:()=>{setM('table')}}}
+addEventListener('keydown',e=>{if(e.target===fi)return;if(mode==='map')return Map3.key(e);keys[e.code]=1;if(mode==='free')freeKey(e);if(mode==='lean'&&/^Arrow(Left|Right)$/.test(e.code))qg=cl(qg+.2)});addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>{keys={};walk=0;Go.stick=[0,0];Go.up=0;Go.free()})
 const seen=localStorage.seen;function endIntro(){if(mode!=='intro')return;localStorage.seen=1;setM('home');home.copy(H0());hl=[0,0];if(intro<1)fly('home',900)}$('#skip').onclick=endIntro
 const ray=new T.Raycaster(),ptr=new Map();let dg=null,pinch=0,zoom=1
-cv.onpointerdown=e=>{if(mode==='free'&&joy.down(e,cv))return;Go.spin=[0,0];ptr.set(e.pointerId,e);cv.setPointerCapture(e.pointerId);dg={x:e.clientX,y:e.clientY,m:0,o:0};if(ptr.size===2)pinch=0;if(document.activeElement===fi)fi.blur()}
-cv.onpointermove=e=>{if(joy.move(e))return;if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,e);if(ptr.size===2){const [a,b]=[...ptr.values()],d=hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(pinch){if(mode==='free')Go.zoomT=cl(Go.zoomT*pinch/d,.38,1.15);else zoom=cl(zoom*pinch/d,.45,1.35)}pinch=d;dg.m=99;return}
+cv.onpointerdown=e=>{if(mode==='map')return Map3.down(e);if(mode==='free'&&joy.down(e,cv))return;Go.spin=[0,0];ptr.set(e.pointerId,e);cv.setPointerCapture(e.pointerId);dg={x:e.clientX,y:e.clientY,m:0,o:0};if(ptr.size===2)pinch=0;if(document.activeElement===fi)fi.blur()}
+cv.onpointermove=e=>{if(mode==='map')return Map3.move(e);if(joy.move(e))return;if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,e);if(ptr.size===2){const [a,b]=[...ptr.values()],d=hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(pinch){if(mode==='free')Go.zoomT=cl(Go.zoomT*pinch/d,.38,1.15);else zoom=cl(zoom*pinch/d,.45,1.35)}pinch=d;dg.m=99;return}
  const dx=e.clientX-dg.x,dy=e.clientY-dg.y;dg.x=e.clientX;dg.y=e.clientY;dg.m+=abs(dx)+abs(dy)
  if(mode==='home'){hv[0]=dx*.0026;hv[1]=dy*.002}else if(mode==='table'||mode==='travel')orbV=-dx*.0042;else if(mode==='lean'){dg.o+=dx;qg=cl(leanB+abs(dg.o)/(innerWidth*(phone?.6:.35)))}else if(mode==='free'&&!document.pointerLockElement){const a=dx*.0046*SET.sens*min(1.4,900/max(500,innerWidth))**.5,b=dy*.004*SET.sens,s=max(.004,(e.timeStamp-(dg.t||0))/1000);Go.look(a,b);dg.v=[mix(dg.v?.[0]||0,a/s,.5),mix(dg.v?.[1]||0,b/s,.5)];dg.t=e.timeStamp}}
-cv.onpointerup=cv.onpointercancel=e=>{const j=joy.up(e);if(j){if(j==='tap'&&e.type==='pointerup')touch(e);return}ptr.delete(e.pointerId);if(!dg)return;if(mode==='free'&&e.pointerType!=='mouse'&&dg.v&&dg.m>12&&e.timeStamp-dg.t<60&&!SET.calm)Go.spin=dg.v.map(x=>cl(x,-3.5,3.5));if(mode==='lean'&&dg.m>8)qg=leanB=qg>.3?1:0;if(e.type==='pointerup'&&dg.m<8)touch(e);if(!ptr.size)dg=null}
-cv.onwheel=e=>{if(mode==='free')Go.zoomT=cl(Go.zoomT*exp(e.deltaY*.0009),.38,1.15);if(mode==='table'||mode==='home')zoom=cl(zoom*exp(e.deltaY*.0009),.45,1.35)}
+cv.onpointerup=cv.onpointercancel=e=>{if(mode==='map')return Map3.up(e);const j=joy.up(e);if(j){if(j==='tap'&&e.type==='pointerup')touch(e);return}ptr.delete(e.pointerId);if(!dg)return;if(mode==='free'&&e.pointerType!=='mouse'&&dg.v&&dg.m>12&&e.timeStamp-dg.t<60&&!SET.calm)Go.spin=dg.v.map(x=>cl(x,-3.5,3.5));if(mode==='lean'&&dg.m>8)qg=leanB=qg>.3?1:0;if(e.type==='pointerup'&&dg.m<8)touch(e);if(!ptr.size)dg=null}
+cv.onwheel=e=>{if(mode==='map')return Map3.wheel(e);if(mode==='free')Go.zoomT=cl(Go.zoomT*exp(e.deltaY*.0009),.38,1.15);if(mode==='table'||mode==='home')zoom=cl(zoom*exp(e.deltaY*.0009),.45,1.35)}
 function touch(e){ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam);const o=ray.ray.origin,d=ray.ray.direction,hit=y=>{const t=(y-o.y)/d.y;return t>0?o.clone().addScaledVector(d,t):null}
  if(mode==='intro')return endIntro();if(mode==='home'){for(const y of [18,2,-20]){const p=hit(y);if(!p)continue;const i=C.findIndex(c=>hypot(p.x-c.x,p.z-c.z)<c.R+4);if(i>=0)return pick(i)}const p=hit(dar.F);if(p&&hypot(p.x,p.z)<535)wlk=p}
- if(mode==='free'){if(document.body.classList.contains('clean'))return clean(false);if(menuOpen())return menu(false);if(e.pointerType==='mouse'){cv.requestPointerLock?.()?.catch?.(()=>{});return}if(!Go.fly&&!Go.tour){const c=C[cur],p=hit(Go.feet);if(p&&p.distanceTo(cam.position)<40){p.applyMatrix4(c.inv);Go.walkTo=p;Go.stuck=0}}}}
+ if(mode==='free'){if(document.body.classList.contains('clean'))return clean(false);if(menuOpen())return menu(false);if(Plan.auto)return Plan.stop('وقفنا');if(e.pointerType==='mouse'){cv.requestPointerLock?.()?.catch?.(()=>{});return}if(!Go.fly&&!Go.tour){const c=C[cur],p=hit(Go.feet);if(p&&p.distanceTo(cam.position)<40){p.applyMatrix4(c.inv);Go.walkTo=p;Go.stuck=0}}}}
 let W=0,HH=0,por=false;function size(){W=innerWidth;HH=innerHeight;por=W/HH<.9;R.setSize(W,HH,false);cam.aspect=W/HH}addEventListener('resize',size);size();const H0=()=>new T.Vector3(0,por?112:92,por?540:520)
 
 /* ---- frame ---- */
@@ -103,13 +105,20 @@ function journey(c,s){const {K,D}=c.track,n=K.length;let i=0;while(i<n-2&&s>K[i+
  const e=st(0,K[1][0]*1.25,s);v.set(o[0],o[1],o[2]).applyMatrix4(c.root.matrixWorld);P.lerp(v,e);v.set(o[3],o[4],o[5]).applyMatrix4(c.root.matrixWorld);Q.lerp(v,st(0,K[1][0],s))}
 function homePose(){P.copy(home);v.set(sin(PI+hl[0])*cos(hl[1]),sin(hl[1])+(por?-.02:.05),cos(PI+hl[0])*cos(hl[1]));Q.copy(P).addScaledVector(v,400)}
 const inHall=p=>hypot(p.x,p.z)<535&&SLOTS.every(c=>hypot(p.x-c[0],p.z-c[1])>120)&&[-250,250].every(x=>hypot(p.x-x,p.z-285)>48)
-let last=0,stepT=0,slow=.0167,frames=0,first=0,even=.0167,noAdapt=false
-const sharp=p=>{PR=p;R.setDrawingBufferSize(innerWidth,innerHeight,p);frames=0;slow=.0167}
-// fewer pixels as soon as frames come late, in small steps. If that changes nothing the pixels were not the cause: give them back.
-function adapt(raw){if(noAdapt||!window.__all||raw>.12||++frames<25)return;slow+=(raw-slow)*.06;if(frames<80||slow<.0198)return;const lo=phone?.95:.85;if(PR>lo+.01){first=first||slow;sharp(max(lo,PR*.87))}else{if(phone&&first&&slow>first*.92)sharp(min(devicePixelRatio||1,1.25));noAdapt=true}}
+let last=0,stepT=0,frames=0,even=.0167,noAdapt=false
+const sharp=p=>{PR=p;R.setDrawingBufferSize(innerWidth,innerHeight,p)}
+// Fewer pixels when frames keep coming late, and back up in small steps when they are on time again. One reading is the middle of 1.5 s of frames, so a single hiccup never counts, and the first 3 s in a place (still loading) are not read.
+// After a step up that turns out too much, the next try waits twice as long. If the fewest pixels change nothing, pixels were not the cause: give most of them back.
+const AD={key:'',a:[],t:0,rest:3,late:0,good:0,wait:4.5,up:false,first:0,held:0,reset(){Object.assign(AD,{a:[],t:0,rest:3,late:0,good:0,wait:4.5,up:false,first:0,held:0})}}
+function adapt(raw){if(noAdapt||!window.__all||raw>.12)return;const k=mode==='map'?'map':mode==='free'?'in'+cur:'out'+cur;if(k!==AD.key||!frames){AD.key=k;frames=1;AD.rest=3;AD.a=[];AD.t=AD.late=AD.good=0}
+ if(AD.rest>0){AD.rest-=raw;return}AD.a.push(raw);AD.t+=raw;AD.held=max(0,AD.held-raw);if(AD.t<1.5)return;const a=AD.a.sort((x,y)=>x-y),n=a.length,mid=a.slice(Math.floor(n*.15),Math.ceil(n*.85)),ms=mid.reduce((x,y)=>x+y,0)/mid.length,T0=AD.t;AD.a=[];AD.t=0
+ const top=min(devicePixelRatio||1,tier()[0]),lo=min(top,phone?.95:SET.q==='high'?1.25:1)
+ if(ms>.0212){AD.good=0;if(++AD.late<2||AD.held)return;AD.late=0;if(AD.up)AD.wait=min(60,AD.wait*2);AD.up=false;if(PR>lo+.01){AD.first=AD.first||ms;sharp(max(lo,PR*.87));AD.rest=.4}else if(AD.first&&ms>AD.first*.92){sharp(max(lo,min(top,phone?1.25:top)));AD.first=0;AD.held=60}}
+ else{AD.late=0;if(ms>.0182||PR>top-.01){AD.good=0;if(PR>top-.01){AD.first=0;AD.up=false}return}if((AD.good+=T0)<AD.wait)return;AD.good=0;AD.up=true;sharp(min(top,PR*1.12));AD.rest=.4}}
 function frame(t){
  const raw=(t-last)/1000||.016;even+=(min(.05,raw)-even)*.35;const dt=even;last=t;const c=C[cur]||NONE;let world=0,fov=mode==='home'||mode==='intro'?(por?74:63):por?64:47
  adapt(raw)
+ if(mode==='map'){Sound.tick(dt,v.set(0,0,0),0,0,0);Map3.frame(dt,t);requestAnimationFrame(frame);return}
  if(abs(tauG-tau)>.003){tau+=(tauG-tau)*(1-exp(-4*dt));light()}
  const f=walk||keys.KeyW||keys.ArrowUp?1:keys.KeyS||keys.ArrowDown?-1:0,turn=(keys.ArrowLeft||keys.KeyA?1:0)-(keys.ArrowRight||keys.KeyD?1:0)
  if(mode==='intro'){intro=min(1,intro+dt/(seen?2.6:11.5));const k=seen?mix(.72,1,st(0,1,intro)):st(0,1,intro)*.55+.45*es(intro),h=H0();P.set(sin(k*PI)*-26,mix(205,h.y,st(.25,1,k)),mix(-440,h.z,k));home.copy(h);hl=[0,0];v.copy(P);homePose();w.copy(Q);P.copy(v);Q.set(0,mix(150,w.y,st(.3,1,k)),mix(-600,w.z,st(.3,1,k)));$('#hello').classList.toggle('on',intro>.62&&!seen);if(intro>=1)endIntro()}
@@ -122,7 +131,7 @@ function frame(t){
   world=st(.17,.4,s);fov=mix(fov,por?68:60,st(.12,.6,s));if(s>=.999){setM('lean');q=leanB=0;qg=linked?1:0;linked=false;hold=0}}
  else if(mode==='back'){world=1}
  else{world=1;fov=por?66:58
-  if(mode==='lean'){hold+=dt;q+=(qg-q)*(1-exp(-3.2*dt));const k=st(0,1,q);P.lerpVectors(c.F,c.T,k);if(por)P.addScaledVector(c.hide,.42*(1-k));look=[c.face+c.rot,mix(0,c.up,k)];if(q>.985){setM('free');freeT=0;Go.enter(c,P.clone().applyMatrix4(c.inv),c.face,look[1]);uiFree();$('#here h1').textContent=c.n;$('#here p').textContent=c.p;$('#here').classList.add('off');$('#tip').classList.add('off')}}
+  if(mode==='lean'){hold+=dt;q+=(qg-q)*(1-exp(-3.2*dt));const k=st(0,1,q);P.lerpVectors(c.F,c.T,k);if(por)P.addScaledVector(c.hide,.42*(1-k));look=[c.face+c.rot,mix(0,c.up,k)];if(q>.985){setM('free');freeT=0;Go.enter(c,P.clone().applyMatrix4(c.inv),c.face,look[1]);uiFree();$('#here h1').textContent=c.n;$('#here p').textContent=c.p;$('#here').classList.remove('area');$('#here').classList.add('off');$('#tip').classList.add('off')}}
   else{freeT+=dt;$('#here').classList.toggle('off',freeT<1.6||freeT>7.5);$('#tip').classList.toggle('off',freeT<8.5||freeT>17);Go.keys=keys;Go.update(dt,t,SET.calm);fov*=Go.zoom*(1+.05*st(8,30,Go.vel.length())*(SET.calm?0:1))
    const S=sin(Go.yaw),N=cos(Go.yaw),pc=cos(Go.pitch);w.set(S*pc,sin(Go.pitch),N*pc);P.copy(Go.pos);P.x-=N*Go.sway;P.z+=S*Go.sway;P.applyMatrix4(c.root.matrixWorld);w.transformDirection(c.root.matrixWorld);Q.copy(P).addScaledVector(w,6)}
   if(mode==='lean')Q.set(sin(look[0])*cos(look[1]),sin(look[1]),cos(look[0])*cos(look[1])).multiplyScalar(6).add(P)}
@@ -132,7 +141,7 @@ function frame(t){
  if(mode==='home')tags.forEach((b,i)=>{const [ox,oz]=SLOTS[i];v.set(ox,i===0?46:58,oz);if(i===0)v.z+=70;v.project(cam);const beh=v.z>1,x=cl((v.x+1)/2*W,b.offsetWidth/2+12,W-b.offsetWidth/2-12),y=cl((1-v.y)/2*HH,96,HH-230);b.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`;b.style.display=beh||!b.textContent?'none':'';b.classList.toggle('wait',!C[i]?.g)})
  sky.position.copy(cam.position);U.t.value=t/1000;S.fog.density=mix(.00001,.0032*(1+L.n*.3),world)
  C.forEach((o,i)=>{if(!o?.g)return;const on=i===cur;o.g.visible=on||world<.75;const z=on?mix(o.R,700,st(.25,1,world)**3)/700:o.R/700,g=o.root.userData.ground;g.scale.setScalar(z);g.position.z=o.off;const u=o.root.userData.far;if(u)u.scale.y=mix(o.low,1,on?world:0);const y=o.root.userData.wide;if(y){y.visible=on&&world>.25;y.scale.y=max(.01,st(.25,1,world))}})
- alive(dt,t/1000,world);Guide.tick(dt)
+ alive(dt,t/1000,world);Guide.tick(dt);Passage.tick();Plan.tick(dt)
  dar.fade(world);dar.tick(t);shelter=mix(shelter,world>.9&&c.root.userData.inside?c.root.userData.inside(v.copy(cam.position).applyMatrix4(c.inv).x,v.z,v.y):0,1-exp(-1.8*dt));Sound.tick(dt,mode==="free"?Go.pos:v.copy(cam.position).applyMatrix4(c.inv),mode==="free"?Go.yaw:c.face||0,world,L.n)
  R.clear();const day=U.n.value;R.toneMappingExposure=1
  if(world<1&&mode!=='x'){const keep=[U.a.value,U.b.value,U.c.value,U.n.value,U.s.value];if(world<.02){const e=dar.eve;if(e>.5){U.a.value=K[4].a;U.b.value=K[4].b;U.c.value=K[4].c;U.n.value=1;U.s.value=K[4].sun}else{U.a.value=K[1].a;U.b.value=K[1].b;U.c.value=K[1].c;U.n.value=0;U.s.value=K[1].sun}}R.render(X,cam);[U.a.value,U.b.value,U.c.value,U.n.value,U.s.value]=keep;R.toneMappingExposure=1;R.render(dar.scene,cam)}else R.render(X,cam)
@@ -141,25 +150,45 @@ function frame(t){
 // the number on the opening screen: real steps, with a slow creep between them
 let barT=6,barP=0;const bar=p=>{barT=max(barT,p)};const barI=setInterval(()=>{const L=$('#load');if(L.classList.contains('off'))return;barP+=(barT-barP)*.14;barT=min(max(barT,barP),96);if(barT<96)barT+=.12;const n=Math.round(barP);L.querySelector('i').style.setProperty('--p',n+'%');L.querySelector('span').textContent=n.toLocaleString('ar-EG')+'٪'},90)
 const curtain=o=>{if(!o){barT=6;barP=0}else{const L=$('#load');L.querySelector('i').style.setProperty('--p','100%');L.querySelector('span').textContent='١٠٠٪'}$('#load').classList.toggle('off',o)}
-const rest=()=>new Promise(r=>setTimeout(r,12))
-async function warm(o){const z=new Set();o.traverse(a=>{const m=a.material;for(const x of [].concat(m||[]))if(x.transparent&&x.side===T.DoubleSide)x.forceSinglePass=true;if(m)for(const k of ['map','bumpMap','emissiveMap','normalMap','aoMap'])if(m[k])z.add(m[k])});for(const t of z){R.initTexture(t);await rest()}}
+const rest=()=>new Promise(r=>setTimeout(r,12)),after=ms=>new Promise(r=>setTimeout(r,ms))
+// see-through sheets are drawn in one go. This must be settled before the materials are compiled, or they are compiled again when first seen
+const oneSide=o=>o.traverse(a=>{for(const x of [].concat(a.material||[]))if(x.transparent&&x.side===T.DoubleSide)x.forceSinglePass=true})
+async function warm(o){const z=new Set();oneSide(o);o.traverse(a=>{const m=a.material;if(m)for(const k of ['map','bumpMap','emissiveMap','normalMap','aoMap'])if(m[k])z.add(m[k])});for(const t of z){R.initTexture(t);await rest()}}
+// Everything that is slow the first time happens here, while the visitor still sees the cover: the walls and floors, the shadows, and one look around drawn into a single pixel.
+async function settle(i){const c=C[i];if(!c?.g||c.settled)return;const t0=performance.now();prepare(c);while(!c.done){c.done=c.solid.work(12);await rest()}birds(c)
+ const g=R.getContext(),eye=new T.PerspectiveCamera(100,1,.08,4000),old=new T.Vector4(),look=[[c.W[0],c.T],...[0,1,2,3].map(k=>[c.T,c.T.clone().add(new T.Vector3(sin(k*PI/2+.4),.12,cos(k*PI/2+.4)))])]
+ for(const [k,[a,b]] of look.entries()){const was=cur,seen=C.map(o=>o?.g?.visible);cur=i;if(was!==i||!k)light();C.forEach((o,j)=>{if(o?.g)o.g.visible=j===i});eye.position.copy(a);eye.lookAt(b);eye.updateMatrixWorld();R.getViewport(old);R.setScissor(0,0,1,1);R.setScissorTest(true);R.shadowMap.needsUpdate=!k;R.toneMappingExposure=1
+  try{R.render(X,eye);R.render(S,eye)}catch(e){console.warn('settle',e)}R.setScissorTest(false);R.setViewport(old);C.forEach((o,j)=>{if(o?.g&&seen[j]!==undefined)o.g.visible=seen[j]});if(was!==i){cur=was;light()}await rest()}
+ const f=g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE,0);g.flush();while(performance.now()-t0<6000&&g.clientWaitSync(f,0,0)===g.TIMEOUT_EXPIRED)await rest();g.deleteSync(f);R.shadowMap.needsUpdate=true;c.settled=true;c.settleMs=Math.round(performance.now()-t0)}
+// the buttons of a place are drawn once under the opening screen, so the graphics chip has met them before they are needed
+const pre=(async()=>{await Promise.race([Promise.all([document.fonts.load('20px Khatt','ج'),document.fonts.load('600 20px Plex','SAF')]).catch(()=>{}),after(2500)]);if(mode!=='load')return;const b=document.body,on=['#here','#say'].map($);b.classList.add('pre');b.dataset.m='free';$('#here h1').textContent=$('#say').textContent='آفاق';on[0].classList.remove('off');on[1].classList.add('on');const m=$('#mini'),h=m?.hidden;if(m)m.hidden=false;await after(450)
+ return async()=>{if(m)m.hidden=h;on[0].classList.add('off');on[1].classList.remove('on');$('#here h1').textContent='';if(b.dataset.m==='free'&&mode!=='free')b.dataset.m=mode;await after(50);b.classList.remove('pre')}})()
+pre.catch(()=>{});const unpre=async()=>{try{const f=await pre;await f?.()}catch(e){console.warn('pre',e)}document.body.classList.remove('pre')}
 // one material on both single and instanced meshes makes three.js rebuild its program key on every switch, many times a frame: draw those singles as an instance of one
 const ONE=new T.Matrix4();function oneKind(o){const inst=new Set(),each=(a,f)=>[].concat(a.material||[]).forEach(f);o.traverse(a=>{if(a.isInstancedMesh&&!a.instanceColor)each(a,m=>inst.add(m))});o.traverse(a=>{if(!a.isMesh||a.isInstancedMesh||a.isSkinnedMesh||Array.isArray(a.material)||!inst.has(a.material))return;a.isInstancedMesh=true;a.count=1;a.getMatrixAt=T.InstancedMesh.prototype.getMatrixAt;a.instanceColor=null;a.instanceMatrix=new T.InstancedBufferAttribute(new Float32Array(ONE.elements),16)})}
-;const after=ms=>new Promise(r=>setTimeout(r,ms));let linked=false
+let linked=false
 // the house by itself; the places come to their tables afterwards, one by one
 async function hall(){const d=await loadDar(T,R,{phone:phone||SET.q==='low',slots:SLOTS,mirror:SET.q!=='low',step:p=>bar(p*1.4)});bar(70);await rest();dar=d;C.forEach((c,i)=>c?.g&&dar.plate(i,c.n));const k=R.compileAsync(dar.scene,cam);await warm(dar.scene);await k;bar(92);dar.fade(.001);if(SET.eve){dar.hour(1);dar.reflect()}}
 async function others(){for(const i of [0,1,2])await get(i).catch(e=>console.warn(e));window.__all=true}
+// the map: it opens by itself, a place is fetched only when its city is touched
+let START='hall',mapped=null;const openMap=step=>mapped??=Map3.start(step).catch(e=>{mapped=null;throw e})
 async function openHall(){curtain(false);try{await hall()}catch(e){curtain(true);say('تعذّر التحميل. حاول مرة أخرى');throw e}curtain(true);others()}
 const ghost=()=>({ghost:true,scene:new T.Scene(),F:-46,eve:0,plate(){},reflect(){},hour(){},fade(){},tick(){}})
+// a file that fails (missing, or an old copy kept beside a new page) must stop the wait, not hang it
+let broken='';addEventListener('error',e=>{const u=e.target?.src||e.filename||'';if(/\/js\/\w+\.js/.test(u))broken||='failed: '+u},true)
 ;(async()=>{const T0=performance.now(),q=new URLSearchParams(location.search).get('p');INDEX=await fetch('places/index.json').then(r=>r.json());INDEX.featured.forEach((id,i)=>tags[i].textContent=INDEX.places.find(p=>p.id===id).city)
- const open=()=>{curtain(true);requestAnimationFrame(frame);window.__first=performance.now()-T0;sessionStorage.removeItem('again')},to=q&&INDEX.places.find(p=>p.link===q||p.id===q)
+ const open=on=>{curtain(true);if(!on)requestAnimationFrame(frame);window.__first=performance.now()-T0;sessionStorage.removeItem('again')},to=q&&INDEX.places.find(p=>p.link===q||p.id===q)
+ while(!globalThis.Map3){if(broken)throw Error(broken);await rest()} // every file of the page is in
+ if(INDEX.start==='map'&&!/[?&]hall/.test(location.search)){START='map';document.body.dataset.start='map';$('#back').lastChild.data='الصفحة الرئيسية'}
+ const map=async()=>{dar=ghost();light();Sound.early();const f=Promise.all([document.fonts.load('20px Khatt','ج'),document.fonts.load('600 20px Plex','SAF')]);await openMap(bar);await f;await unpre();Map3.show(!q);window.__all=true;open();setTimeout(()=>Map3.calmLoad().catch(()=>{}),1200)}
  if(to){ // a link to one place: no house, the visitor comes down from the sky to its ground
-  dar=ghost();let i=INDEX.featured.indexOf(to.id);if(i<0)i=2;tags[i].textContent=to.city;await get(i,to.id,bar);cur=i;light();bar(94);linked=true;s=goal=.42;auto=true;setM('travel');document.body.classList.add('arrive');prepare(C[i]);window.__all=true;open();return}
+  dar=ghost();let i=INDEX.featured.indexOf(to.id);if(i<0)i=2;tags[i].textContent=to.city;try{await get(i,to.id,bar)}catch(e){if(START!=='map')throw e;console.warn(e);await map();say('المكان ده لسه مش جاهز');return}cur=i;light();bar(90);Sound.early();await settle(i);bar(94);await unpre();linked=true;s=goal=.42;auto=false;setM('travel');document.body.classList.add('arrive');requestAnimationFrame(frame);await after(160);window.__all=true;auto=true;open(true);return}
+ if(START==='map')return map()
  const fonts=Promise.all([document.fonts.load('20px Khatt','ج'),document.fonts.load('600 20px Plex','SAF')]);await fonts;light();await hall()
- others();await Promise.race([got[0].catch(()=>{}),after(1800)]);light();home.copy(H0());setM('intro');open()
-})().catch(e=>{console.error(e);if(!sessionStorage.again){sessionStorage.again=1;location.reload();return}$('#load b').textContent='تعذّر التحميل'})
+ others();await Promise.race([got[0].catch(()=>{}),after(1800)]);light();home.copy(H0());Sound.early();await unpre();setM('intro');open()
+})().catch(e=>{console.error(e);if(!sessionStorage.again){sessionStorage.again=1;location.reload();return}const l=$('#load'),b=document.createElement('button');l.querySelector('b').textContent='تعذّر التحميل';l.querySelector('i').hidden=true;b.textContent='جرّب تاني';b.onclick=async()=>{b.disabled=true;try{for(const r of await navigator.serviceWorker?.getRegistrations()||[])await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch{}location.reload()};l.append(b);b.focus()})
 /* ---- settings ---- */
 const sp=$('#set');$('#gear').onclick=()=>{const o=sp.hidden;sp.hidden=!o;$('#gear').setAttribute('aria-expanded',o)};const qs=[...sp.querySelectorAll('[data-q]')],mark=()=>{qs.forEach(b=>b.setAttribute('aria-pressed',b.dataset.q===SET.q));$('#calm').setAttribute('aria-pressed',SET.calm);sp.querySelectorAll('[data-e]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.e==='1')===SET.eve))};mark()
-qs.forEach(b=>b.onclick=()=>{SET.q=b.dataset.q;keep();mark();const [p,z]=tier();PR=min(devicePixelRatio||1,p);R.setPixelRatio(PR);size();sun.shadow.mapSize.set(z,z);sun.shadow.map?.dispose();sun.shadow.map=null;light()});$('#calm').onclick=()=>{SET.calm=!SET.calm;keep();mark()}
+qs.forEach(b=>b.onclick=()=>{SET.q=b.dataset.q;keep();mark();const [p,z]=tier();PR=min(devicePixelRatio||1,p);R.setPixelRatio(PR);AD.reset();size();sun.shadow.mapSize.set(z,z);sun.shadow.map?.dispose();sun.shadow.map=null;light()});$('#calm').onclick=()=>{SET.calm=!SET.calm;keep();mark()}
 let eveT=0;sp.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{SET.eve=b.dataset.e==='1';keep();mark();const a=dar.eve,z=+SET.eve,t0=performance.now(),id=++eveT;(function go(){if(id!==eveT)return;const k=st(0,1,(performance.now()-t0)/1800);dar.hour(mix(a,z,k));k<1?requestAnimationFrame(go):dar.reflect()})()})
 window.__m={get Go(){return Go},at:(c,s)=>{orbit(0);journey(c,s);return P.clone().applyMatrix4(c.inv)},C,cam,go:o=>{noAdapt=true;trip=null;if(o.free){const c=C[o.cur??cur];cur=C.indexOf(c);light();ready(c);setM('free');freeT=9;Go.enter(c,new T.Vector3(...o.free),o.yaw||0,o.pitch||0);Go.fly=!!o.fly;uiFree()}if(o.tour!=null){Go.film();Go.tour.u=o.tour;Go.tour.in=1;Go.tour.play=false;Go.tour.v=0}if('cur'in o){cur=o.cur;light()}if('t'in o){setT(o.t);tau=o.t;light()}if('s'in o){s=goal=o.s;auto=false}if('q'in o)q=qg=o.q;if('hl'in o){hl=o.hl}if('intro'in o)intro=o.intro;if('eve'in o){dar.hour(o.eve);dar.reflect()}if('mode'in o){setM(o.mode);if(o.mode==='table')orb=0}},info:()=>({mode,s:+s.toFixed(3),tri:R.info.render.triangles,pr:+PR.toFixed(2),pos:cam.position.toArray().map(x=>+x.toFixed(1))})}

@@ -189,7 +189,7 @@
  "light": {
   "exposure": 1,
   "clouds": 1,
-  "hour": 1.4
+  "hour": 1.4, "sun": [5.142, 5.042, 4.992, 1.792, 1.792]
  },
  "sound": {
   "ambience": "wind",

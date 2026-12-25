@@ -71,7 +71,7 @@ const Guide=(()=>{
   if(mode!=='free'||C[cur]!==c)return stop()
   if(!way)return;labels();if(stage!=='walk'||moving)return
   if(Go.fly||Go.tour||Go.land){if(auto){auto=false;buttons()}way.rest();return}
-  if(hypot(...Go.stick)>.05||['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown'].some(k=>keys[k])){if(auto){auto=false;hold=0;buttons()}}
+  if(hypot(...Go.stick)>.05||Go.lock||['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown'].some(k=>keys[k])){if(auto){auto=false;hold=0;buttons()}}
   const bend=way.count();if(prog>=d.laps)return finish()
   const n=lap(),f=prog-n;count()
   // each explanation comes when its place comes
